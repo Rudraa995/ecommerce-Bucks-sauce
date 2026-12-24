@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ember: #100b06;
+  --cream: #fff1d6;
+  --mustard: #e3a018;
+  --chilli: #b3261e;
+  --leaf: #2f6b3a;
+}
+
+html {
+  background-color: var(--ember);
+}
+
+body {
+  min-height: 100svh;
+  overflow-x: clip;
+  background-color: var(--ember);
+  color: var(--cream);
+}
+
+::selection {
+  background-color: var(--mustard);
+  color: var(--ember);
+}
+
+/* Hollow display lettering: transparent fill with a cream outline. */
+.hero-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.6px var(--cream);
+  paint-order: stroke fill;
+}
+
+@media (min-width: 768px) {
+  .hero-outline {
+    -webkit-text-stroke-width: 2.2px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .hero-outline {
+    -webkit-text-stroke-width: 3px;
+  }
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  animation: marquee-scroll 24s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+    transform: none;
+  }
+}

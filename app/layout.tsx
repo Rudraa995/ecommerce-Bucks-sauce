@@ -1,0 +1,50 @@
+import type { Metadata, Viewport } from "next";
+import { Bebas_Neue, DM_Sans } from "next/font/google";
+import { SiteChrome } from "@/components/site-chrome";
+import "@flaticon/flaticon-uicons/css/regular/rounded.css";
+import "./globals.css";
+
+const bebasNeue = Bebas_Neue({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-bebas",
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Bucks Sauce — Small-Batch Hot Sauce",
+  description: "Small-batch BBQ and hot sauces that make other sauces insecure.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#100B06",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className={`${bebasNeue.variable} ${dmSans.variable}`}>
+      <body className="font-body antialiased">
+        <noscript>
+          <style>{`
+            .intro-overlay { display: none !important; }
+            .site-header { opacity: 1 !important; pointer-events: auto !important; }
+            .site-header .header-logo-slot { opacity: 1 !important; }
+            .marquee-track { animation: none !important; transform: none !important; }
+          `}</style>
+        </noscript>
+        <SiteChrome>{children}</SiteChrome>
+      </body>
+    </html>
+  );
+}
