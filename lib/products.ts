@@ -19,6 +19,10 @@ export type Product = {
   emoji?: string;
   /** Mirror the fruit layout: big fruit lower-right and small piece upper-left. */
   mirrored?: boolean;
+  /** Render the big fruit at a smaller size. */
+  compactFruit?: boolean;
+  /** Render the big fruit even smaller. */
+  smallFruit?: boolean;
   /** Short line announced to assistive tech with the slide. */
   tagline: string;
 };
@@ -50,7 +54,7 @@ const PINEAPPLE_CHUNK: ProductImage = {
 };
 
 const CHERRY_CIRCLE = "/images/processed/cherry-circle-cutout.png";
-const CHERRY_JAR = "/images/processed/cherry-bottle-cutout.png";
+const HABANERO_JAR = "/images/processed/habanero-bottle-cutout.png";
 const CHERRY_PEPPER: ProductImage = {
   src: "/images/processed/cherry-pepper-cutout.png",
   width: 726,
@@ -103,15 +107,16 @@ export const PRODUCTS: Product[] = [
     tagline: "Crushed pineapple, sriracha heat and a sweet tropical kick.",
   },
   {
-    id: "crushed-cherry-garlic-03",
+    id: "crushed-habanero-garlic-03",
     number: "03",
-    name: "Crushed Cherry Garlic",
+    name: "Crushed Habanero Garlic",
     circle: CHERRY_CIRCLE,
-    jar: CHERRY_JAR,
+    jar: HABANERO_JAR,
     fruit: CHERRY_PEPPER,
     piece: CHERRY_GARLIC,
     mirrored: true,
-    tagline: "Crushed cherry, roasted garlic and a savoury BBQ kick.",
+    smallFruit: true,
+    tagline: "Crushed habanero, roasted garlic and a fiery BBQ kick.",
   },
   {
     id: "crushed-cherry-garlic-04",
@@ -121,6 +126,7 @@ export const PRODUCTS: Product[] = [
     jar: CHERRY4_JAR,
     fruit: CHERRY4_CHERRY,
     piece: CHERRY4_GARLIC,
+    compactFruit: true,
     tagline: "Crushed cherry, roasted garlic and a savoury BBQ kick.",
   },
 ];

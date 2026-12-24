@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, DM_Sans } from "next/font/google";
+import { Bebas_Neue, DM_Sans, Inter_Tight } from "next/font/google";
 import { SiteChrome } from "@/components/site-chrome";
 import "@flaticon/flaticon-uicons/css/regular/rounded.css";
 import "./globals.css";
@@ -18,6 +18,13 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-inter-tight",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Bucks Sauce — Small-Batch Hot Sauce",
   description: "Small-batch BBQ and hot sauces that make other sauces insecure.",
@@ -33,7 +40,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${bebasNeue.variable} ${dmSans.variable}`}>
+    <html lang="en" className={`${bebasNeue.variable} ${dmSans.variable} ${interTight.variable}`}>
       <body className="font-body antialiased">
         <noscript>
           <style>{`

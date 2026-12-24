@@ -5,6 +5,7 @@ import { useReducedMotion } from "framer-motion";
 import { MobileMenu } from "@/components/mobile-menu";
 import { SiteHeader } from "@/components/site-header";
 import { SiteIntro } from "@/components/site-intro";
+import { IntroReadyProvider } from "@/components/intro-ready";
 
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const [introDone, setIntroDone] = useState(false);
@@ -28,7 +29,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
         onOpenMenu={openMenu}
       />
 
-      {children}
+      <IntroReadyProvider value={introDone}>{children}</IntroReadyProvider>
 
       <MobileMenu open={menuOpen} onClose={closeMenu} />
 

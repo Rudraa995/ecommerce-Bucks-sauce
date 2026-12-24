@@ -14,6 +14,7 @@ import {
 } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { PRODUCTS } from "@/lib/products";
+import { useIntroReady } from "@/components/intro-ready";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const EASE_IN: [number, number, number, number] = [0.55, 0, 1, 0.45];
@@ -101,11 +102,39 @@ const FLOAT_MD = { duration: 4.0, repeat: Infinity, ease: "easeInOut" } as const
 const FLOAT_LG = { duration: 3.6, repeat: Infinity, ease: "easeInOut" } as const;
 
 const arrowButtonClass =
-  "pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-cream text-ember shadow-[0_8px_18px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105 active:translate-y-0 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none md:h-14 md:w-14";
+  "pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-cream text-ember shadow-[0_8px_18px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105 active:translate-y-0 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none sm:h-16 sm:w-16 md:h-20 md:w-20";
+
+/**
+ * Shared horizontal rail so the product labels and the arrow buttons line up
+ * on the same left / right edges, no matter how wide the viewport is.
+ */
+const railClass = "mx-auto flex w-full max-w-[1560px] items-center justify-between px-5 sm:px-8";
+
+/** Arrow rail: pulled in a little from the screen edges. */
+const arrowRailClass =
+  "mx-auto flex w-full max-w-[1560px] items-center justify-between px-[clamp(1.5rem,5vw,5rem)]";
+
+/** Product number and name slide in one after the other once the intro is done. */
+const labelRowVariants: Variants = {
+  enter: { transition: { staggerChildren: 0.16, delayChildren: 0.05 } },
+  center: { transition: { staggerChildren: 0.16 } },
+};
+
+const productNumberVariants: Variants = {
+  enter: { opacity: 0, x: -24 },
+  center: { opacity: 1, x: 0, transition: { duration: 0.7, ease: EASE_OUT } },
+};
+
+const productNameVariants: Variants = {
+  enter: { opacity: 0, x: 24 },
+  center: { opacity: 1, x: 0, transition: { duration: 0.7, ease: EASE_OUT } },
+};
 
 export function ProductSlider() {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
+  // Labels wait for the intro overlay to clear so they animate in view.
+  const introReady = useIntroReady();
   const product = PRODUCTS[index];
   const mirrored = Boolean(product.mirrored);
   const activeMainVariants = mirrored ? fruitMainVariantsMirrored : fruitMainVariants;
@@ -113,7 +142,9 @@ export function ProductSlider() {
   const mainFruitPositionClass = mirrored
     ? "left-[68%] sm:left-[65%] lg:left-[63%]"
     : "left-[31%] sm:left-[35%] lg:left-[37%]";
-  const mainFruitSizeClass = mirrored
+  const mainFruitSizeClass = product.smallFruit
+    ? "w-[clamp(90px,12vw,175px)]"
+    : mirrored || product.compactFruit
     ? "w-[clamp(100px,13vw,200px)]"
     : "w-[clamp(118px,16.5vw,252px)]";
   const piecePositionClass = mirrored
@@ -211,11 +242,45 @@ export function ProductSlider() {
         data-product-slider
         className="relative mx-auto w-full max-w-[1360px] scroll-mt-24 px-5 pb-24 pt-6 sm:px-8 md:pt-10 lg:px-12"
       >
-        {/* Top dotted line: product number on the left, product name on the right */}
-        <div className="flex items-center gap-3 sm:gap-5">
-          <div className="flex shrink-0 items-center gap-1.5 font-display text-[clamp(0.82rem,1vw,1.05rem)] uppercase leading-none tracking-[0.13em] text-cream/85">
-            <span>Product No.</span>
-            <span className="relative inline-flex h-[1.2em] items-center overflow-hidden text-mustard">
+        {/* Top dotted line: runs edge to edge, with the product number on the
+            left and the product name on the right */}
+        <div className="relative left-1/2 w-screen -translate-x-1/2">
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 top-1/2 z-0 h-px -translate-y-1/2 border-t border-dotted border-cream/30"
+          />
+
+          <motion.div
+            variants={labelRowVariants}
+            initial="enter"
+            animate={introReady ? "center" : "enter"}
+            className={`relative z-10 ${railClass}`}
+          >
+            <motion.div
+              variants={productNumberVariants}
+              className="ml-[clamp(1.5rem,6vw,6rem)] flex shrink-0 items-center gap-1.5 bg-ember py-1 pr-4 font-display text-[clamp(0.95rem,1.25vw,1.3rem)] uppercase leading-none tracking-[0.13em] text-cream/85"
+            >
+              <span>Product No.</span>
+              <span className="relative inline-flex h-[1.2em] items-center overflow-hidden text-mustard">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={product.id}
+                    variants={labelVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    className="block"
+                  >
+                    {product.number}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            </motion.div>
+
+            <motion.div
+              variants={productNameVariants}
+              className="relative mr-[clamp(1.5rem,6vw,6rem)] flex h-[1.2em] shrink-0 items-center justify-end overflow-hidden bg-ember py-1 pl-4 text-right font-display text-[clamp(1.1rem,1.7vw,1.6rem)] uppercase leading-none tracking-[0.06em] text-cream"
+            >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={product.id}
@@ -223,33 +288,13 @@ export function ProductSlider() {
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  className="block"
+                  className="block whitespace-nowrap"
                 >
-                  {product.number}
+                  {product.name}
                 </motion.span>
               </AnimatePresence>
-            </span>
-          </div>
-
-          <span
-            aria-hidden="true"
-            className="h-px min-w-6 flex-1 border-t border-dotted border-cream/30"
-          />
-
-          <div className="relative flex h-[1.2em] shrink-0 items-center justify-end overflow-hidden text-right font-display text-[clamp(0.92rem,1.35vw,1.3rem)] uppercase leading-none tracking-[0.06em] text-cream">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={product.id}
-                variants={labelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="block whitespace-nowrap"
-              >
-                {product.name}
-              </motion.span>
-            </AnimatePresence>
-          </div>
+            </motion.div>
+          </motion.div>
         </div>
 
         {/* Stage */}
@@ -268,7 +313,7 @@ export function ProductSlider() {
           {/* Middle dotted line */}
           <span
             aria-hidden="true"
-            className="absolute inset-x-0 top-[46%] z-0 border-t border-dotted border-cream/25"
+            className="absolute left-1/2 top-[46%] z-0 w-screen -translate-x-1/2 border-t border-dotted border-cream/25"
           />
 
           {/* Circle artwork: pulses zoom-in then zoom-out on change, plus a slow continuous zoom */}
@@ -445,34 +490,37 @@ export function ProductSlider() {
             </AnimatePresence>
           </motion.div>
 
-          {/* Arrow buttons over the dotted middle line */}
-          <div className="pointer-events-none absolute inset-x-0 top-[46%] z-40 flex -translate-y-1/2 items-center justify-between">
-            <button
-              type="button"
-              onClick={() => goTo(-1)}
-              aria-label="Previous product"
-              className={arrowButtonClass}
-            >
-              <ArrowLeft className="h-5 w-5 md:h-6 md:w-6" strokeWidth={2.4} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => goTo(1)}
-              aria-label="Next product"
-              className={arrowButtonClass}
-            >
-              <ArrowRight className="h-5 w-5 md:h-6 md:w-6" strokeWidth={2.4} aria-hidden="true" />
-            </button>
+          {/* Arrow buttons over the dotted middle line, aligned with the
+              product labels above */}
+          <div className="pointer-events-none absolute left-1/2 top-[46%] z-40 flex w-screen -translate-x-1/2 -translate-y-1/2 items-center">
+            <div className={arrowRailClass}>
+              <button
+                type="button"
+                onClick={() => goTo(-1)}
+                aria-label="Previous product"
+                className={arrowButtonClass}
+              >
+                <ArrowLeft className="h-8 w-8 md:h-10 md:w-10" strokeWidth={2.2} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => goTo(1)}
+                aria-label="Next product"
+                className={arrowButtonClass}
+              >
+                <ArrowRight className="h-8 w-8 md:h-10 md:w-10" strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* View product (UI only for now) */}
-        <div className="mt-4 flex justify-center sm:mt-6">
+        {/* Shop now (UI only for now) */}
+        <div className="-mt-14 flex justify-center sm:-mt-12">
           <button
             type="button"
-            className="group inline-flex items-center justify-center gap-2 rounded-full bg-cream px-7 py-3.5 font-display text-[clamp(1.05rem,1.5vw,1.35rem)] uppercase leading-none tracking-[0.14em] text-ember transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none sm:px-9 sm:py-4"
+            className="shop-btn group inline-flex items-center justify-center gap-2 rounded-none bg-cream px-12 py-3.5 font-display text-[clamp(1.05rem,1.5vw,1.35rem)] uppercase leading-none tracking-[0.14em] text-ember transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none sm:px-16 sm:py-4"
           >
-            View product
+            Shop now
             <ArrowUpRight
               className="h-[1.05em] w-[1.05em] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
               strokeWidth={2.3}

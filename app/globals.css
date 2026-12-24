@@ -1,5 +1,26 @@
+@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap");
+
 @tailwind base;
 @tailwind components;
+
+.shop-btn {
+  font-family: "Oswald", sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  background: #F5E4C8;
+  color: #100B06;
+  border: 0;
+  border-radius: 0;
+  padding: 24px 160px;
+  font-size: 2rem;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.shop-btn:hover {
+  background: transparent;
+  color: #F5E4C8;
+}
+
 @tailwind utilities;
 
 :root {

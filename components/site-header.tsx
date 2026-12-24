@@ -217,7 +217,7 @@ export function SiteHeader({
           <div className="flex items-center gap-1.5 sm:gap-2.5">
             <a
               href="#products"
-              className="inline-flex h-10 items-center justify-center rounded-[10px] bg-cream px-4 font-display text-[1.05rem] uppercase leading-none tracking-[0.07em] text-ember transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none sm:h-11 sm:px-6 sm:text-[1.15rem]"
+              className="shop-btn inline-flex h-10 items-center justify-center rounded-[10px] bg-cream px-4 font-display text-[1.05rem] uppercase leading-none tracking-[0.07em] text-ember transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none sm:h-11 sm:px-6 sm:text-[1.15rem]"
             >
               Get Sauce
             </a>
