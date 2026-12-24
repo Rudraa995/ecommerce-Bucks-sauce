@@ -91,7 +91,7 @@ def process_circle(src, max_out=1000):
 
 # Sample backgrounds / dimensions first
 jobs = [
-    ("Gemini_Generated_Image_1bc285ba11308580.png", "jar-peach-chipotle-cutout.png", "rembg", (250, 250, 250)),
+    ("peach-bottle-original.png", "jar-peach-chipotle-cutout.png", "rembg", (255, 255, 255)),
     ("Gemini_Generated_Image_4d3723a686fb7507.png", "peach-slice-cutout.png", "rembg", None),
     ("Gemini_Generated_Image_8f9172d8696dbf5c.png", "apple-mascot-cutout.png", "rembg", (2, 2, 2)),
     ("Gemini_Generated_Image_1ba774492525f569.png", "orange-circle-cutout.png", "circle", (0, 0, 0)),
