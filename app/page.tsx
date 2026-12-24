@@ -1,6 +1,7 @@
 import { ProductSlider } from "@/components/product-slider";
 import { BrandStory } from "@/components/brand-story";
 import { HeroHeading } from "@/components/hero-heading";
+import { IngredientCards } from "@/components/ingredient-cards";
 
 export default function HomePage() {
   return (
@@ -14,6 +15,7 @@ export default function HomePage() {
 
       <ProductSlider />
       <BrandStory />
+      <IngredientCards />
     </main>
   );
 }
