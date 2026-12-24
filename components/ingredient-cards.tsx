@@ -85,12 +85,36 @@ function mixHex(from: string, to: string, amount: number) {
 }
 
 /** Decorative fruit scattered around the cards, like the reference page. */
-const DECOR = [
-  { src: "/images/processed/cherry-cutout.png", className: "left-[2%] top-[8%] w-[15%] max-w-[200px] rotate-6", opacity: 90 },
-  { src: "/images/processed/bell-pepper-cutout.png", className: "right-[4%] top-[4%] w-[17%] max-w-[230px] -rotate-6", opacity: 95 },
-  { src: "/images/processed/peach-cutout.png", className: "right-[6%] bottom-[8%] w-[18%] max-w-[240px]", opacity: 95 },
-  { src: "/images/processed/cherry-pepper-cutout.png", className: "left-[6%] bottom-[12%] w-[8%] max-w-[110px] -rotate-12", opacity: 90 },
-  { src: "/images/processed/pineapple-cutout.png", className: "left-[24%] top-[2%] w-[9%] max-w-[120px]", opacity: 55 },
+type DecorItem = {
+  src: string;
+  left: string;
+  top: string;
+  width: string;
+  opacity: number;
+  blur?: boolean;
+  /** Apply mix-blend-mode: lighten (for images without transparent bg, e.g. peach1). */
+  blend?: boolean;
+  z?: number;
+  amp?: number;
+  duration?: number;
+  delay?: number;
+};
+
+const DECOR: DecorItem[] = [
+  // LEFT SIDE
+  // 1. Cherry: upar, card thi thodi dur
+  { src: "/images/processed/cherry.png", left: "19%", top: "12%", width: "17vw", opacity: 90, z: 20, amp: -10, duration: 3.5, delay: 0.4 },
+  // 2. Tomato (santara): vachche thi thodu niche, card ni left edge ne adi ne; jamni baju card ni pachhal chhupay
+  { src: "/images/processed/santara.png", left: "29%", top: "57%", width: "25vw", opacity: 80, z: 0, amp: -12, duration: 4.0, delay: 0.2 },
+  // 3. Blurred peach1: niche left kinare; thodo bhag screen ni bahar
+  { src: "/images/processed/full%20peach.png", left: "7%", top: "75%", width: "16vw", opacity: 60, blur: true, blend: false, z: 0, amp: -12, duration: 4.4, delay: 0.5 },
+  // RIGHT SIDE
+  // 4. Orange-chili: sauthi upar, card ni right baju; upar thi thodu kapay ane Get Sauce button ni pachhal
+  { src: "/images/processed/orangle-chilli.png", left: "76%", top: "10%", width: "21vw", opacity: 95, z: 0, amp: -12, duration: 3.6, delay: 0 },
+  // 5. Peach-whole-cutout: niche, card ni right baju
+  { src: "/images/processed/peach-whole-cutout.png", left: "79%", top: "71%", width: "17vw", opacity: 95, z: 20, amp: -14, duration: 3.8, delay: 0.6 },
+  // 6. Blurred garlic: vachche right kinare
+  { src: "/images/processed/cherry-garlic-cutout.png", left: "91%", top: "34%", width: "14vw", opacity: 55, blur: true, z: 0, amp: -10, duration: 4.2, delay: 0.3 },
 ];
 
 function IngredientCard({
@@ -140,21 +164,21 @@ function IngredientCard({
       style={{ y, x, rotate, scale, zIndex: index }}
       className="absolute inset-0 flex items-center justify-center px-4"
     >
-      <div className="relative w-[82vw] max-w-[430px]">
+      <motion.div style={{ y: headerLift }} className="relative w-[82vw] max-w-[430px]">
         {/* Header bar with the two rivets */}
         <motion.div
-          style={{ y: headerLift, backgroundColor: headerBackground }}
-          className="relative z-10 flex h-[64px] items-center justify-center rounded-2xl px-8 shadow-[0_14px_34px_rgba(0,0,0,0.5)]"
+          style={{ backgroundColor: headerBackground }}
+          className="relative z-10 flex h-[64px] items-center justify-center rounded-t-2xl rounded-b-none px-8 shadow-[0_14px_34px_rgba(0,0,0,0.5)]"
         >
           <span className="absolute left-5 h-2 w-2 rounded-full bg-ember" aria-hidden="true" />
-          <h3 className="text-center font-display text-[clamp(1.2rem,2.2vw,1.9rem)] font-bold uppercase leading-none tracking-[0.14em] text-ember">
+          <h3 className="badge-text text-center">
             {card.title}
           </h3>
           <span className="absolute right-5 h-2 w-2 rounded-full bg-ember" aria-hidden="true" />
         </motion.div>
 
         {/* Body card */}
-        <div className="-mt-8 flex h-[340px] flex-col items-center justify-center gap-5 rounded-3xl border border-cream/70 bg-ember px-7 pb-8 pt-8 sm:h-[370px] sm:px-9">
+        <div className="-mt-12 flex h-[420px] flex-col items-center justify-center gap-5 rounded-3xl border border-cream/70 bg-ember px-7 pb-8 pt-8 sm:h-[460px] sm:px-9">
           <Image
             src={card.image}
             alt=""
@@ -168,7 +192,7 @@ function IngredientCard({
             {card.body}
           </p>
         </div>
-      </div>
+      </motion.div>
     </motion.div>
   );
 }
@@ -184,20 +208,46 @@ export function IngredientCards() {
     <section
       ref={sectionRef}
       aria-label="What we leave out"
-      className="relative h-[420vh]"
+      className="relative h-[520vh]"
     >
-      <div className="sticky top-0 h-screen overflow-hidden">
-        {DECOR.map((item) => (
-          <Image
-            key={item.src}
-            src={item.src}
-            alt=""
-            aria-hidden="true"
-            width={400}
-            height={400}
-            className={`pointer-events-none absolute select-none ${item.className}`}
-            style={{ opacity: item.opacity / 100 }}
-          />
+      <div className="sticky top-0 h-screen overflow-visible">
+        {DECOR.map((item, index) => (
+          <div
+            key={`${item.src}-${index}`}
+            className="pointer-events-none absolute select-none"
+            style={{
+              left: item.left,
+              top: item.top,
+              width: item.width,
+              transform: "translate(-50%, -50%)",
+              zIndex: item.z ?? 1,
+              opacity: item.opacity / 100,
+            }}
+          >
+            <motion.div
+              style={{
+                filter: item.blur ? "blur(4px)" : undefined,
+                mixBlendMode: item.blend ? "lighten" : undefined,
+              }}
+              animate={{ y: [0, item.amp ?? -12, 0] }}
+              transition={{
+                duration: item.duration ?? 4,
+                repeat: Infinity,
+                ease: "easeInOut",
+                delay: item.delay ?? 0,
+              }}
+            >
+              <Image
+                src={item.src}
+                alt=""
+                aria-hidden="true"
+                width={400}
+                height={400}
+                className="h-auto w-full"
+                style={{ clipPath: "inset(0 0 4% 0)" }}
+              />
+            </motion.div>
+          </div>
         ))}
 
         {CARDS.map((card, index) => (

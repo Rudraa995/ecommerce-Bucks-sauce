@@ -83,7 +83,7 @@ export const INTRO_CONFIG = {
     {
       id: "peach",
       label: "Peach",
-      src: "/images/processed/peach-cutout.png",
+      src: "/images/processed/full%20peach.png",
       width: 900,
       height: 875,
       x: 0.2,
