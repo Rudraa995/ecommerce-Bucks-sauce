@@ -19,6 +19,9 @@ const config: Config = {
         display: ["var(--font-bebas)", "Impact", "Arial Narrow", "sans-serif"],
         body: ["var(--font-dm-sans)", "system-ui", "sans-serif"],
       },
+      fontSize: {
+        "140": ["140px", { lineHeight: "1" }],
+      },
     },
   },
   plugins: [],

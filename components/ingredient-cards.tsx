@@ -51,9 +51,6 @@ const ENTER_WINDOWS: Array<[number, number] | null> = [
   [0.52, 0.68],
 ];
 
-/** Gap between two stacked headers once a card has been covered. */
-const HEADER_GAP = 64;
-
 const CREAM = "#FFF1D6";
 const MUTED_CREAM = "#8A7458";
 
@@ -103,18 +100,18 @@ type DecorItem = {
 const DECOR: DecorItem[] = [
   // LEFT SIDE
   // 1. Cherry: upar, card thi thodi dur
-  { src: "/images/processed/cherry.png", left: "19%", top: "12%", width: "17vw", opacity: 90, z: 20, amp: -10, duration: 3.5, delay: 0.4 },
+  { src: "/images/processed/cherry.png", left: "19%", top: "max(9vw, 12%)", width: "15vw", opacity: 90, z: 20, amp: -16, duration: 3.5, delay: 0.4 },
   // 2. Tomato (santara): vachche thi thodu niche, card ni left edge ne adi ne; jamni baju card ni pachhal chhupay
-  { src: "/images/processed/santara.png", left: "29%", top: "57%", width: "25vw", opacity: 80, z: 0, amp: -12, duration: 4.0, delay: 0.2 },
+  { src: "/images/processed/santara.png", left: "29%", top: "57%", width: "25vw", opacity: 80, z: 0, amp: -18, duration: 4.0, delay: 0.2 },
   // 3. Blurred peach1: niche left kinare; thodo bhag screen ni bahar
-  { src: "/images/processed/full%20peach.png", left: "7%", top: "75%", width: "16vw", opacity: 60, blur: true, blend: false, z: 0, amp: -12, duration: 4.4, delay: 0.5 },
+  { src: "/images/processed/full%20peach.png", left: "7%", top: "min(75%, calc(100% - 9vw))", width: "16vw", opacity: 60, blur: true, blend: false, z: 0, amp: -18, duration: 4.4, delay: 0.5 },
   // RIGHT SIDE
   // 4. Orange-chili: sauthi upar, card ni right baju; upar thi thodu kapay ane Get Sauce button ni pachhal
-  { src: "/images/processed/orangle-chilli.png", left: "76%", top: "10%", width: "21vw", opacity: 95, z: 0, amp: -12, duration: 3.6, delay: 0 },
+  { src: "/images/processed/orangle-chilli.png", left: "76%", top: "max(12vw, 14%)", width: "21vw", opacity: 95, z: 0, amp: -18, duration: 3.6, delay: 0 },
   // 5. Peach-whole-cutout: niche, card ni right baju
-  { src: "/images/processed/peach-whole-cutout.png", left: "79%", top: "71%", width: "17vw", opacity: 95, z: 20, amp: -14, duration: 3.8, delay: 0.6 },
+  { src: "/images/processed/peach-whole-cutout.png", left: "79%", top: "min(76%, calc(100% - 10vw))", width: "17vw", opacity: 95, z: 20, amp: -20, duration: 3.8, delay: 0.6 },
   // 6. Blurred garlic: vachche right kinare
-  { src: "/images/processed/cherry-garlic-cutout.png", left: "91%", top: "34%", width: "14vw", opacity: 55, blur: true, z: 0, amp: -10, duration: 4.2, delay: 0.3 },
+  { src: "/images/processed/cherry-garlic-cutout.png", left: "91%", top: "40%", width: "14vw", opacity: 55, blur: true, z: 0, amp: -16, duration: 4.2, delay: 0.3 },
 ];
 
 function IngredientCard({
@@ -151,48 +148,48 @@ function IngredientCard({
     enter ? [0.94, 1] : [1, 1],
   );
 
-  // A covered card lifts its header up so the headers pile up like a stack,
-  // while its body stays behind the card in front.
-  const headerLift = useTransform(progress, (p) => -HEADER_GAP * coveredCount(index, p));
-  // ... and the header fades from cream to a muted tan the deeper it is buried.
+  // The header fades from cream to a muted tan the deeper it is buried.
   const headerBackground = useTransform(progress, (p) =>
     mixHex(CREAM, MUTED_CREAM, Math.min(1, coveredCount(index, p) * 0.3)),
   );
 
   return (
     <motion.div
-      style={{ y, x, rotate, scale, zIndex: index }}
-      className="absolute inset-0 flex items-center justify-center px-4"
+      style={{
+        y,
+        x,
+        rotate,
+        scale,
+        zIndex: index,
+        top: `calc(${index} * var(--stack-step))`,
+      }}
+      className="absolute inset-x-0 w-full"
     >
-      <motion.div style={{ y: headerLift }} className="relative w-[82vw] max-w-[430px]">
-        {/* Header bar with the two rivets */}
-        <motion.div
-          style={{ backgroundColor: headerBackground }}
-          className="relative z-10 flex h-[64px] items-center justify-center rounded-t-2xl rounded-b-none px-8 shadow-[0_14px_34px_rgba(0,0,0,0.5)]"
-        >
-          <span className="absolute left-5 h-2 w-2 rounded-full bg-ember" aria-hidden="true" />
-          <h3 className="badge-text text-center">
-            {card.title}
-          </h3>
-          <span className="absolute right-5 h-2 w-2 rounded-full bg-ember" aria-hidden="true" />
-        </motion.div>
-
-        {/* Body card */}
-        <div className="-mt-12 flex h-[420px] flex-col items-center justify-center gap-5 rounded-3xl border border-cream/70 bg-ember px-7 pb-8 pt-8 sm:h-[460px] sm:px-9">
-          <Image
-            src={card.image}
-            alt=""
-            aria-hidden="true"
-            width={400}
-            height={400}
-            className="h-24 w-auto object-contain sm:h-28"
-          />
-
-          <p className="text-center font-body text-[clamp(0.9rem,1.15vw,1.05rem)] leading-relaxed text-cream/90">
-            {card.body}
-          </p>
-        </div>
+      {/* Header bar with the two rivets */}
+      <motion.div
+        style={{ backgroundColor: headerBackground }}
+        className="relative z-10 flex h-[var(--card-header)] items-center justify-center rounded-t-2xl px-8 shadow-[0_14px_34px_rgba(0,0,0,0.35)]"
+      >
+        <span className="absolute left-5 h-2 w-2 rounded-full bg-ember" aria-hidden="true" />
+        <h3 className="badge-text text-center">{card.title}</h3>
+        <span className="absolute right-5 h-2 w-2 rounded-full bg-ember" aria-hidden="true" />
       </motion.div>
+
+      {/* Body card, attached directly to its header */}
+      <div className="flex h-[var(--card-body)] flex-col items-center justify-center gap-4 rounded-b-3xl border border-t-0 border-cream/70 bg-ember px-7 pb-8 pt-6 sm:gap-5 sm:px-9">
+        <Image
+          src={card.image}
+          alt=""
+          aria-hidden="true"
+          width={400}
+          height={400}
+          className="h-20 w-auto object-contain sm:h-28"
+        />
+
+        <p className="text-center font-body text-[clamp(0.9rem,1.15vw,1.05rem)] leading-relaxed text-cream/90">
+          {card.body}
+        </p>
+      </div>
     </motion.div>
   );
 }
@@ -204,13 +201,28 @@ export function IngredientCards() {
     offset: ["start start", "end end"],
   });
 
+  /** Fruits slide up a bit as the cards stack during scroll. */
+  const fruitScrollY = useTransform(scrollYProgress, [0, 1], [0, -60]);
+
   return (
     <section
       ref={sectionRef}
       aria-label="What we leave out"
       className="relative h-[520vh]"
     >
-      <div className="sticky top-0 h-screen overflow-visible">
+      <div
+        className="sticky top-0 h-screen overflow-visible"
+        style={
+          {
+            "--card-header": "clamp(56px, 8vh, 72px)",
+            "--stack-step": "calc(var(--card-header) + 6px)",
+            "--card-body": "clamp(300px, 50vh, 450px)",
+            "--card-h": "calc(var(--card-header) + var(--card-body))",
+            "--stack-h": "calc(3 * var(--stack-step) + var(--card-h))",
+            "--stack-top": "max(12px, calc((100vh - var(--stack-h)) / 2))",
+          } as React.CSSProperties
+        }
+      >
         {DECOR.map((item, index) => (
           <div
             key={`${item.src}-${index}`}
@@ -219,40 +231,50 @@ export function IngredientCards() {
               left: item.left,
               top: item.top,
               width: item.width,
-              transform: "translate(-50%, -50%)",
               zIndex: item.z ?? 1,
               opacity: item.opacity / 100,
             }}
           >
-            <motion.div
-              style={{
-                filter: item.blur ? "blur(4px)" : undefined,
-                mixBlendMode: item.blend ? "lighten" : undefined,
-              }}
-              animate={{ y: [0, item.amp ?? -12, 0] }}
-              transition={{
-                duration: item.duration ?? 4,
-                repeat: Infinity,
-                ease: "easeInOut",
-                delay: item.delay ?? 0,
-              }}
-            >
-              <Image
-                src={item.src}
-                alt=""
-                aria-hidden="true"
-                width={400}
-                height={400}
-                className="h-auto w-full"
-                style={{ clipPath: "inset(0 0 4% 0)" }}
-              />
-            </motion.div>
+            <div style={{ transform: "translate(-50%, -50%)" }}>
+              <motion.div style={{ y: fruitScrollY }}>
+                <motion.div
+                  style={{
+                    filter: item.blur ? "blur(4px)" : undefined,
+                    mixBlendMode: item.blend ? "lighten" : undefined,
+                  }}
+                  animate={{ y: [0, item.amp ?? -12, 0] }}
+                  transition={{
+                    duration: item.duration ?? 4,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                    delay: item.delay ?? 0,
+                  }}
+                >
+                  <Image
+                    src={item.src}
+                    alt=""
+                    aria-hidden="true"
+                    width={400}
+                    height={400}
+                    className="h-auto w-full"
+                    style={{ clipPath: "inset(0 0 4% 0)" }}
+                  />
+                </motion.div>
+              </motion.div>
+            </div>
           </div>
         ))}
 
-        {CARDS.map((card, index) => (
-          <IngredientCard key={card.title} card={card} index={index} progress={scrollYProgress} />
-        ))}
+        {/* Final stack is centered in the viewport so the stacked headers
+            never get pushed past the top edge of the screen. */}
+        <div
+          className="absolute left-1/2 z-30 w-[82vw] max-w-[430px] -translate-x-1/2"
+          style={{ top: "var(--stack-top)" }}
+        >
+          {CARDS.map((card, index) => (
+            <IngredientCard key={card.title} card={card} index={index} progress={scrollYProgress} />
+          ))}
+        </div>
       </div>
     </section>
   );

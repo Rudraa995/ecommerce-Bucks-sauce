@@ -2,6 +2,7 @@ import { ProductSlider } from "@/components/product-slider";
 import { BrandStory } from "@/components/brand-story";
 import { HeroHeading } from "@/components/hero-heading";
 import { IngredientCards } from "@/components/ingredient-cards";
+import { ChooseWeapon } from "@/components/choose-weapon";
 
 export default function HomePage() {
   return (
@@ -26,28 +27,7 @@ export default function HomePage() {
         />
       </div>
 
-      <section
-        aria-label="Choose your weapon"
-        className="flex flex-col items-center justify-center overflow-x-hidden bg-[#100B07] px-4 -mt-4 pb-20 text-center"
-      >
-        <h2
-          className="font-[var(--font-anton)] uppercase leading-none text-[#F5E4C8]"
-          style={{ fontSize: "11vw", lineHeight: 1 }}
-        >
-          Choose your
-        </h2>
-        <h2
-          className="font-[var(--font-anton)] uppercase leading-none"
-          style={{
-            fontSize: "22vw",
-            lineHeight: 1,
-            color: "transparent",
-            WebkitTextStroke: "2px #F5E4C8",
-          }}
-        >
-          Weapon
-        </h2>
-      </section>
+      <ChooseWeapon />
     </main>
   );
 }
