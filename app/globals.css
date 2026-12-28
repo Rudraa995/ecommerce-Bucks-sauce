@@ -105,9 +105,166 @@ body {
   letter-spacing: -0.02em;
 }
 
+.footer-body {
+  font-family: var(--font-inter-tight), "Inter Tight", ui-sans-serif, system-ui,
+    sans-serif;
+}
+
+.shop-body {
+  font-family: var(--font-inter-tight), "Inter Tight", ui-sans-serif, system-ui,
+    sans-serif;
+}
+
+.shop-hero-title {
+  font-size: clamp(2.75rem, 13.33vw, 4.5rem);
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  color: #f5e4c7;
+}
+
+@media (min-width: 1024px) {
+  .shop-hero-title {
+    font-size: clamp(4.5rem, 6.944vw, 8.333rem);
+  }
+}
+
+/* Wholesale hero heading (live text-100): 52px → 133.333px at 1920. */
+.wholesale-hero-title {
+  font-size: 52px;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 1024px) {
+  .wholesale-hero-title {
+    font-size: clamp(52px, 6.9444vw, 133.333px);
+  }
+}
+
+/* Wholesale grid column: 8 of 12 columns (matches the live w-col-8 utility). */
+.wholesale-col-8 {
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .wholesale-col-8 {
+    width: calc(66.6667vw - 20px);
+  }
+}
+
+/* Wholesale copy below the hero (live text-60): 32px → 60px @1440 → 80px @1920. */
+.wholesale-copy-text {
+  font-size: clamp(32px, 4.1667vw, 80px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* Red textured disc behind the wholesale hero cards. Matches the visible
+   diameter of the live orange disc (~535px at 1440) and stays slightly larger
+   than the centre card so it keeps peeking out on wide desktops. */
+.wholesale-circle-size {
+  width: max(510px, calc((100vw - 40px) / 3 * 1.06));
+}
+
+@keyframes wholesale-burst-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Live rotates the burst lines at 0.7x of a 30s loop. */
+.wholesale-burst-spin {
+  animation: wholesale-burst-spin 42.86s linear infinite;
+  will-change: transform;
+}
+
+/* "TRACK DOWN SOME BUCKS" heading and antler circle scale together. */
+.shop-track-type {
+  font-size: 52px;
+}
+
+@media (min-width: 1024px) {
+  .shop-track-type {
+    font-size: clamp(52px, 6.9444vw, 133.333px);
+  }
+}
+
+@keyframes shop-float-y {
+  0%,
+  100% {
+    transform: translate3d(0, calc(var(--shop-amp, 14px) * -1), 0)
+      rotate(var(--shop-rot-from, 0deg));
+  }
+  50% {
+    transform: translate3d(0, var(--shop-amp, 14px), 0)
+      rotate(var(--shop-rot-to, 0deg));
+  }
+}
+
+.shop-float {
+  animation: shop-float-y var(--shop-dur, 6s) ease-in-out var(--shop-delay, 0s)
+    infinite;
+  will-change: transform;
+}
+
+@keyframes heart-ring-spin {
+  from {
+    transform: rotate(76deg);
+  }
+  to {
+    transform: rotate(436deg);
+  }
+}
+
+.heart-ring-spin {
+  animation: heart-ring-spin 20s linear infinite;
+  will-change: transform;
+}
+
+.footer-arrow {
+  background-color: currentColor;
+  -webkit-mask: url("/images/brand/footer-arrow.svg") center / contain no-repeat;
+  mask: url("/images/brand/footer-arrow.svg") center / contain no-repeat;
+}
+
+@keyframes reviews-marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.reviews-marquee-track {
+  animation: reviews-marquee-scroll 75s linear infinite;
+  will-change: transform;
+}
+
+.reviews-marquee:hover .reviews-marquee-track,
+.reviews-marquee:focus-within .reviews-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     animation: none;
     transform: none;
+  }
+  .reviews-marquee-track {
+    animation: none;
+    transform: none;
+  }
+  .shop-float {
+    animation: none;
+  }
+  .heart-ring-spin {
+    animation: none;
+  }
+  .wholesale-burst-spin {
+    animation: none;
   }
 }

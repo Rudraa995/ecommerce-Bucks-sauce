@@ -234,7 +234,7 @@ export function WhyReasons() {
     <section
       ref={sectionRef}
       aria-label="Why Bucks Sauce"
-      className="relative w-full overflow-x-clip bg-[#110B07] lg:pt-[22.5vh]"
+      className="relative w-full overflow-hidden bg-[#110B07] lg:pt-[22.5vh]"
     >
       {/* Desktop: pinned circle scroll */}
       <div

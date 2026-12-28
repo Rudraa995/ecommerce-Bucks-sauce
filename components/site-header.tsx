@@ -9,8 +9,8 @@ import { TopMarquee } from "@/components/top-marquee";
 import { cn } from "@/lib/utils";
 
 export const NAV_LINKS = [
-  { label: "Shop", href: "#shop" },
-  { label: "Wholesale", href: "#wholesale" },
+  { label: "Shop", href: "/shop" },
+  { label: "Wholesale", href: "/wholesale" },
   { label: "About", href: "#about" },
   { label: "Store", href: "#store" },
   { label: "Contact", href: "#contact" },
@@ -157,11 +157,21 @@ export function SiteHeader({
             aria-label="Primary"
             className="hidden items-center gap-1 md:-mt-1 md:flex lg:-mt-2 lg:gap-2 xl:gap-3"
           >
-            {NAV_LINKS.map((link) => (
-              <a key={link.href} href={link.href} className={navLinkClass}>
-                {link.label}
-              </a>
-            ))}
+            {NAV_LINKS.map((link) =>
+              link.href.startsWith("/") ? (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={navLinkClass}
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <a key={link.href} href={link.href} className={navLinkClass}>
+                  {link.label}
+                </a>
+              ),
+            )}
 
             <a href="#cart" className={cn(navLinkClass, "ml-1")}>
               Cart (0)
@@ -215,12 +225,12 @@ export function SiteHeader({
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <a
-              href="#products"
+            <Link
+              href="/shop"
               className="shop-btn inline-flex h-10 items-center justify-center rounded-[10px] bg-cream px-4 font-display text-[1.05rem] uppercase leading-none tracking-[0.07em] text-ember transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none sm:h-11 sm:px-6 sm:text-[1.15rem]"
             >
               Get Sauce
-            </a>
+            </Link>
 
             <a href="#cart" aria-label="Cart, 0 items" className={compactIconButtonClass}>
               <ShoppingBasket

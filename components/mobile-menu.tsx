@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { NAV_LINKS } from "@/components/site-header";
+
+const MotionLink = motion.create(Link);
 
 type MobileMenuProps = {
   open: boolean;
@@ -60,28 +63,49 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
           </div>
 
           <nav aria-label="Mobile" className="mt-12 flex flex-col">
-            {NAV_LINKS.map((link, index) => (
-              <motion.a
-                key={link.href}
-                href={link.href}
-                onClick={onClose}
-                className="group flex items-center justify-between border-b border-cream/10 py-5 font-display text-[2.65rem] uppercase leading-none tracking-[0.025em] text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard"
-                initial={{ opacity: 0, x: reduceMotion ? 0 : -16 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{
+            {NAV_LINKS.map((link, index) => {
+              const motionProps = {
+                className:
+                  "group flex items-center justify-between border-b border-cream/10 py-5 font-display text-[2.65rem] uppercase leading-none tracking-[0.025em] text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard",
+                initial: { opacity: 0, x: reduceMotion ? 0 : -16 },
+                animate: { opacity: 1, x: 0 },
+                transition: {
                   delay: reduceMotion ? 0 : 0.05 + index * 0.05,
                   duration: reduceMotion ? 0 : 0.24,
                   ease: EASE_OUT,
-                }}
-              >
-                {link.label}
-                <ArrowUpRight
-                  className="h-7 w-7 text-mustard transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-1"
-                  strokeWidth={2.2}
-                  aria-hidden="true"
-                />
-              </motion.a>
-            ))}
+                },
+              };
+              const content = (
+                <>
+                  {link.label}
+                  <ArrowUpRight
+                    className="h-7 w-7 text-mustard transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-1"
+                    strokeWidth={2.2}
+                    aria-hidden="true"
+                  />
+                </>
+              );
+
+              return link.href.startsWith("/") ? (
+                <MotionLink
+                  key={link.href}
+                  href={link.href}
+                  onClick={onClose}
+                  {...motionProps}
+                >
+                  {content}
+                </MotionLink>
+              ) : (
+                <motion.a
+                  key={link.href}
+                  href={link.href}
+                  onClick={onClose}
+                  {...motionProps}
+                >
+                  {content}
+                </motion.a>
+              );
+            })}
 
             <motion.a
               href="#cart"

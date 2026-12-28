@@ -7,13 +7,15 @@ import { BuildPack } from "@/components/build-pack";
 import { WhyBucksSauce } from "@/components/why-bucks-sauce";
 import { WhyReasons } from "@/components/why-reasons";
 import { Reviews } from "@/components/reviews";
+import { SiteFooter } from "@/components/site-footer";
 
 export default function HomePage() {
   return (
-    <main
-      id="main-content"
-      className="-mt-0 pb-0 pt-0 sm:-mt-2 md:-mt-4 lg:-mt-6"
-    >
+    <>
+      <main
+        id="main-content"
+        className="-mt-0 pb-0 pt-0 sm:-mt-2 md:-mt-4 lg:-mt-6"
+      >
       <div id="hero" className="px-4 sm:px-6 lg:px-10">
         <HeroHeading />
       </div>
@@ -35,7 +37,9 @@ export default function HomePage() {
       <BuildPack />
       <WhyBucksSauce />
       <WhyReasons />
-      <Reviews />
-    </main>
+        <Reviews />
+      </main>
+      <SiteFooter />
+    </>
   );
 }
