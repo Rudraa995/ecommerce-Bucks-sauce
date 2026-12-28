@@ -240,7 +240,11 @@ function AnimatedTitleChars() {
               </motion.span>
             ))}
           </span>
-          {wordIndex < words.length - 1 ? " " : null}
+          {word === "WE" ? (
+            <br />
+          ) : wordIndex < words.length - 1 ? (
+            " "
+          ) : null}
         </Fragment>
       ))}
     </>
@@ -268,7 +272,7 @@ export function WholesaleHero() {
   });
 
   const leftRotate = useTransform(scrollYProgress, [0, 1], [-6, 0]);
-  const leftY = useTransform(scrollYProgress, [0, 1], ["-75%", "0%"]);
+  const leftY = useTransform(scrollYProgress, [0, 1], ["-35%", "0%"]);
   const leftX = useTransform(scrollYProgress, [0, 1], ["25%", "0%"]);
   const centerRotate = useTransform(scrollYProgress, [0, 1], [4, 0]);
   const rightRotate = useTransform(scrollYProgress, [0, 1], [-6, 0]);

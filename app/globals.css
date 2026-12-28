@@ -244,9 +244,48 @@ body {
   will-change: transform;
 }
 
-.reviews-marquee:hover .reviews-marquee-track,
 .reviews-marquee:focus-within .reviews-marquee-track {
   animation-play-state: paused;
+}
+
+/* Animated navbar lettering: filled -> outline on hover/focus. */
+.nav-letter {
+  display: inline-block;
+  color: inherit;
+  -webkit-text-stroke: 1.5px transparent;
+  transition: color 0.25s ease, -webkit-text-stroke-color 0.25s ease;
+  white-space: pre;
+}
+
+.nav-link:not(.is-active):hover .nav-letter,
+.nav-link:not(.is-active):focus-visible .nav-letter {
+  color: transparent;
+  -webkit-text-stroke-color: #F5E3C6;
+  animation: nav-letter-pop 0.25s ease forwards;
+}
+
+@keyframes nav-letter-pop {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-letter {
+    animation: none !important;
+    transform: none !important;
+  }
+  .nav-link:not(.is-active):hover .nav-letter,
+  .nav-link:not(.is-active):focus-visible .nav-letter {
+    color: transparent;
+    -webkit-text-stroke-color: #F5E3C6;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
