@@ -1,13 +1,6 @@
 "use client";
 
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
-
 export function WhyBucksSauce() {
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: wrapperRef, offset: ["start end", "end start"] });
-  const garlicY = useTransform(scrollYProgress, [0, 1], [0, 120]);
-
   return (
     <section
       aria-labelledby="why-bucks-sauce-heading"
@@ -50,7 +43,7 @@ export function WhyBucksSauce() {
           </text>
         </svg>
 
-        <div ref={wrapperRef} className="relative mx-auto mt-32 w-fit">
+        <div className="relative mx-auto mt-32 w-fit">
           <div
             className="text-center uppercase"
             style={{
@@ -68,13 +61,6 @@ export function WhyBucksSauce() {
             <p style={{ color: "#BD8B3E", fontWeight: 500 }}>tastes like sadness. We&apos;re</p>
             <p style={{ color: "#FFFFFF", fontWeight: 700 }}>ending boring BBQ.</p>
           </div>
-          <motion.img
-            src="/images/processed/cg4-garlic-cutout.png"
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute left-full top-1/4 ml-6 w-[clamp(60px,18vw,180px)]"
-            style={{ y: garlicY }}
-          />
         </div>
       </div>
     </section>

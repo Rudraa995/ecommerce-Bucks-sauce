@@ -5,6 +5,8 @@ import { IngredientCards } from "@/components/ingredient-cards";
 import { ChooseWeapon } from "@/components/choose-weapon";
 import { BuildPack } from "@/components/build-pack";
 import { WhyBucksSauce } from "@/components/why-bucks-sauce";
+import { WhyReasons } from "@/components/why-reasons";
+import { Reviews } from "@/components/reviews";
 
 export default function HomePage() {
   return (
@@ -32,6 +34,8 @@ export default function HomePage() {
       <ChooseWeapon />
       <BuildPack />
       <WhyBucksSauce />
+      <WhyReasons />
+      <Reviews />
     </main>
   );
 }
