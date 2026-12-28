@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -27,6 +27,8 @@ type WeaponCard = {
   fruit: string;
   fruitStyle: CSSProperties;
   fruitRotate?: number;
+  hoverFruit: string;
+  hoverFruitStyle?: CSSProperties;
 };
 
 const CARDS: WeaponCard[] = [
@@ -37,6 +39,7 @@ const CARDS: WeaponCard[] = [
     fruit: "/images/processed/pineapple-chunk-cutout.png",
     fruitStyle: { width: "34%", top: "38%", right: "12%" },
     fruitRotate: 0,
+    hoverFruit: "/images/processed/pineapple-wedge-cutout.png",
   },
   {
     title: "Crushed Habanero\nGarlic",
@@ -45,6 +48,8 @@ const CARDS: WeaponCard[] = [
     fruit: "/images/processed/cherry-pepper-cutout.png",
     fruitStyle: { width: "34%", top: "32%", right: "12%" },
     fruitRotate: 15,
+    hoverFruit: "/images/processed/orangle-chilli.png",
+    hoverFruitStyle: { width: "40%", left: "10%" },
   },
   {
     title: "Crushed Cherry\nGarlic",
@@ -53,6 +58,8 @@ const CARDS: WeaponCard[] = [
     fruit: "/images/processed/cg4-cherry-cutout.png",
     fruitStyle: { width: "34%", top: "32%", right: "12%" },
     fruitRotate: 30,
+    hoverFruit: "/images/processed/cherry.png",
+    hoverFruitStyle: { width: "38%", left: "12%" },
   },
   {
     title: "Smoked Peach\nChipotle",
@@ -60,6 +67,7 @@ const CARDS: WeaponCard[] = [
     bottle: "/images/processed/jar-peach-chipotle-cutout.png",
     fruit: "/images/processed/peach-slice-cutout.png",
     fruitStyle: { width: "28%", top: "40%", right: "18%" },
+    hoverFruit: "/images/processed/peach-whole-cutout.png",
   },
 ];
 
@@ -104,18 +112,16 @@ export function ChooseWeapon() {
     >
       <h2
         ref={chooseRef}
-        className="font-[var(--font-anton)] uppercase leading-none whitespace-nowrap"
-        style={{ fontSize: "9vw", color: "#f5e3c8", lineHeight: 1 }}
+        className="choose leading-none whitespace-nowrap"
+        style={{ fontSize: "9vw", lineHeight: 1 }}
       >
         {splitChars("CHOOSE YOUR")}
       </h2>
       <h2
         ref={weaponRef}
-        className="font-[var(--font-anton)] uppercase leading-none whitespace-nowrap"
+        className="weapon leading-none whitespace-nowrap"
         style={{
           fontSize: "22vw",
-          color: "#100b06",
-          WebkitTextStroke: "2px #f5e3c8",
           lineHeight: 1,
         }}
       >
@@ -124,7 +130,7 @@ export function ChooseWeapon() {
 
       <div className="mt-10 grid w-full grid-cols-4 gap-[13px]">
         {CARDS.map((card, index) => {
-          const isHovered = index === 0 && hovered === 0;
+          const isHovered = hovered === index;
           return (
             <div
               key={card.title}
@@ -152,27 +158,35 @@ export function ChooseWeapon() {
             >
               {card.title}
             </h3>
-              {index !== 0 && (
+              <motion.div
+                className="pointer-events-none absolute z-0"
+                style={card.fruitStyle}
+                initial={false}
+                animate={
+                  isHovered
+                    ? { opacity: 0, scale: 0.85 }
+                    : { opacity: 1, scale: 1 }
+                }
+                transition={{ duration: 0.35, ease: "easeOut" }}
+              >
                 <motion.div
-                  className="pointer-events-none absolute z-0"
-                  style={card.fruitStyle}
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <img
-                src={card.fruit}
-                alt=""
-                aria-hidden="true"
-                className="h-auto w-full object-contain"
-                style={{ transform: `rotate(${card.fruitRotate ?? 0}deg)` }}
-              />
-            </motion.div>
-              )}
+                  animate={{ y: [0, -10, 0] }}
+                  transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  <img
+                    src={card.fruit}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-auto w-full object-contain"
+                    style={{ transform: `rotate(${card.fruitRotate ?? 0}deg)` }}
+                  />
+                </motion.div>
+              </motion.div>
             <img
               src={card.bottle}
               alt={`${card.title} sauce bottle`}
               className="pointer-events-none absolute left-1/2 z-20 w-auto -translate-x-1/2 object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.35)]"
-              style={{ height: isHovered ? "56%" : "62%", bottom: isHovered ? "18%" : "12%", transition: "height 0.5s ease-out, bottom 0.5s ease-out" }}
+              style={{ height: isHovered ? "55%" : "62%", bottom: isHovered ? "22%" : "12%", transition: "height 0.5s ease-out, bottom 0.5s ease-out" }}
             />
             <motion.div
               className="pointer-events-none absolute z-1"
@@ -188,34 +202,21 @@ export function ChooseWeapon() {
                 className="h-auto w-full object-contain"
               />
             </motion.div>
-            <motion.img
-              src="/images/processed/pineapple-wedge-cutout.png"
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 z-1 -translate-x-1/2 object-contain"
-              style={{ width: "50%", bottom: "68%" }}
-              initial={{ scale: 0.7, opacity: 0 }}
-              animate={isHovered ? { scale: 1, opacity: 1 } : { scale: 0.7, opacity: 0 }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-            />
             {isHovered && (
-              <>
-                <motion.div
-                  className="pointer-events-none absolute z-0"
-                  style={{ width: "20%", bottom: "22%", left: "12%" }}
-                  initial={{ x: 0, opacity: 0 }}
-                  animate={{ x: -12, opacity: 1 }}
-                  transition={{ duration: 0.5, ease: "easeOut" }}
-                >
-                  <img
-                    src="/images/processed/pineapple-wedge-cutout.png"
-                    alt=""
-                    aria-hidden="true"
-                    className="h-auto w-full object-contain"
-                  />
-                </motion.div>
-
-              </>
+              <motion.div
+                className="pointer-events-none absolute z-30"
+                style={{ width: "30%", bottom: "33%", left: "17%", ...card.hoverFruitStyle }}
+                initial={{ x: -12, y: 8, opacity: 0 }}
+                animate={{ x: 0, y: 0, opacity: 1 }}
+                transition={{ duration: 0.5, ease: "easeOut" }}
+              >
+                <img
+                  src={card.hoverFruit}
+                  alt=""
+                  aria-hidden="true"
+                  className="h-auto w-full object-contain"
+                />
+              </motion.div>
             )}
             <motion.div
               className="absolute bottom-[4%] left-[6%] right-[6%] z-30 flex flex-col gap-2 max-md:!opacity-100 max-md:!translate-y-0"
@@ -223,13 +224,13 @@ export function ChooseWeapon() {
               animate={isHovered ? { y: 0, opacity: 1 } : { y: 20, opacity: 0 }}
               transition={{ duration: 0.5, ease: "easeOut" }}
             >
-                <div className="flex items-center justify-between rounded-[8px] border border-cream/30 bg-black/20 px-4 py-2">
+                <div className="flex items-center justify-between rounded-[8px] border border-[#F5E4C7] bg-[#F5E4C7] px-4 py-2">
                   <span
                     style={{
                       fontFamily: "Oswald, sans-serif",
                       fontWeight: 700,
                       fontSize: "clamp(12px, 1.2vw, 18px)",
-                      color: "#F5E4C7",
+                      color: "#100B06",
                       textTransform: "uppercase",
                     }}
                   >
@@ -240,13 +241,13 @@ export function ChooseWeapon() {
                       fontFamily: "Oswald, sans-serif",
                       fontWeight: 700,
                       fontSize: "clamp(12px, 1.2vw, 18px)",
-                      color: "#F5E4C7",
+                      color: "#100B06",
                     }}
                   >
                     $12.00
                   </span>
                 </div>
-                <div className="flex items-center justify-between rounded-[8px] border border-cream/30 bg-black/20 px-4 py-2">
+                <div className="flex items-center justify-between rounded-[8px] border border-[#F5E4C7] bg-transparent px-4 py-2">
                   <span
                     style={{
                       fontFamily: "Oswald, sans-serif",
@@ -258,7 +259,7 @@ export function ChooseWeapon() {
                   >
                     View product
                   </span>
-                  <ArrowRight
+                  <ArrowUpRight
                     className="h-4 w-4"
                     style={{ color: "#F5E4C7" }}
                     aria-hidden="true"

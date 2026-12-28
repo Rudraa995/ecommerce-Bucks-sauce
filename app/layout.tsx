@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Bebas_Neue, DM_Sans, Inter_Tight } from "next/font/google";
+import { Anton, Bebas_Neue, DM_Sans, Inter, Inter_Tight } from "next/font/google";
 import { SiteChrome } from "@/components/site-chrome";
 import "@flaticon/flaticon-uicons/css/regular/rounded.css";
 import "./globals.css";
@@ -25,6 +25,13 @@ const interTight = Inter_Tight({
   display: "swap",
 });
 
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
 const anton = Anton({
   weight: "400",
   subsets: ["latin"],
@@ -47,7 +54,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${bebasNeue.variable} ${dmSans.variable} ${interTight.variable} ${anton.variable}`}>
+    <html lang="en" className={`${bebasNeue.variable} ${dmSans.variable} ${interTight.variable} ${inter.variable} ${anton.variable}`}>
       <body className="font-body antialiased">
         <noscript>
           <style>{`

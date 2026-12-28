@@ -3,6 +3,8 @@ import { BrandStory } from "@/components/brand-story";
 import { HeroHeading } from "@/components/hero-heading";
 import { IngredientCards } from "@/components/ingredient-cards";
 import { ChooseWeapon } from "@/components/choose-weapon";
+import { BuildPack } from "@/components/build-pack";
+import { WhyBucksSauce } from "@/components/why-bucks-sauce";
 
 export default function HomePage() {
   return (
@@ -28,6 +30,8 @@ export default function HomePage() {
       </div>
 
       <ChooseWeapon />
+      <BuildPack />
+      <WhyBucksSauce />
     </main>
   );
 }

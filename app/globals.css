@@ -90,6 +90,21 @@ body {
   color: #100B06;
 }
 
+.choose {
+  font-family: "Peperoncino Sans Custom", "Anton", sans-serif;
+  color: #f5e4c7;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+.weapon {
+  font-family: "Peperoncino Sans Custom", "Anton", sans-serif;
+  color: transparent;
+  -webkit-text-stroke: 1.5px #f5e4c7;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     animation: none;

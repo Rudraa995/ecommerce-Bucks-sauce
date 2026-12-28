@@ -22,6 +22,9 @@ const config: Config = {
       fontSize: {
         "140": ["140px", { lineHeight: "1" }],
       },
+      spacing: {
+        "50": "12.5rem",
+      },
     },
   },
   plugins: [],
