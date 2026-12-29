@@ -15,6 +15,7 @@ const INTRO_STORAGE_KEY = "bucks-intro-seen";
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const isProductDetail = /^\/shop\/[^/]+/.test(pathname);
   const [introDone, setIntroDone] = useState(!isHome);
   const [menuOpen, setMenuOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
@@ -49,13 +50,15 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <CartProvider>
-      <SiteHeader
-        headerRef={headerRef}
-        logoSlotRef={logoSlotRef}
-        revealed={introDone}
-        menuOpen={menuOpen}
-        onOpenMenu={openMenu}
-      />
+      {!isProductDetail && (
+        <SiteHeader
+          headerRef={headerRef}
+          logoSlotRef={logoSlotRef}
+          revealed={introDone}
+          menuOpen={menuOpen}
+          onOpenMenu={openMenu}
+        />
+      )}
 
       <IntroReadyProvider value={introDone}>{children}</IntroReadyProvider>
 

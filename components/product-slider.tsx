@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   AnimatePresence,
   MotionConfig,
@@ -514,10 +515,10 @@ export function ProductSlider() {
           </div>
         </div>
 
-        {/* Shop now (UI only for now) */}
+        {/* Shop now */}
         <div className="-mt-14 flex justify-center sm:-mt-12">
-          <button
-            type="button"
+          <Link
+            href={`/shop/${product.name.toLowerCase().replace(/\s+/g, "-")}`}
             className="shop-btn group inline-flex items-center justify-center gap-2 rounded-none bg-cream px-12 py-3.5 font-display text-[clamp(1.05rem,1.5vw,1.35rem)] uppercase leading-none tracking-[0.14em] text-ember transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none sm:px-16 sm:py-4"
           >
             Shop now
@@ -526,7 +527,7 @@ export function ProductSlider() {
               strokeWidth={2.3}
               aria-hidden="true"
             />
-          </button>
+          </Link>
         </div>
 
         <p className="sr-only" aria-live="polite">

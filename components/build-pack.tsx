@@ -145,7 +145,7 @@ export function BuildPack() {
               className="uppercase"
               style={{
                 fontFamily: "var(--font-anton), Impact, sans-serif",
-                fontSize: "clamp(58px, 6.35vw, 124px)",
+                fontSize: "clamp(72px, 8vw, 160px)",
                 lineHeight: 0.9,
                 letterSpacing: "0.005em",
                 color: "#F5E4C7",

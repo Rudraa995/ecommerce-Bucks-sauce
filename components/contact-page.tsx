@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { SiteFooter } from "@/components/site-footer";
-import { useReducedMotion } from "framer-motion";
 
 const BG = "#110B07";
 const CREAM = "#F5E3C6";
@@ -30,6 +30,7 @@ const RAYS = Array.from({ length: 48 }, (_, i) => {
 
 export function ContactPage() {
 
+  const reducedMotion = useReducedMotion();
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; email?: string; message?: string }>({});
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -95,7 +96,13 @@ export function ContactPage() {
         aria-label="Contact"
         style={{ textAlign: "center", position: "relative", paddingTop: "0px" }}
       >
-        <h1
+        <motion.h1
+          initial={reducedMotion ? false : "hidden"}
+          animate={reducedMotion ? false : "show"}
+          variants={{
+            hidden: {},
+            show: { transition: { staggerChildren: 0.06 } },
+          }}
           style={{
             margin: "calc(222px - (clamp(96px, 16vw, 300px) / 2)) auto 0",
             textAlign: "center",
@@ -109,7 +116,20 @@ export function ContactPage() {
             zIndex: 1,
           }}
         >
-          <span style={{ position: "relative", zIndex: 2 }}>CONTACT</span>
+          <span style={{ position: "relative", zIndex: 2, display: "inline-block" }}>
+            {Array.from("CONTACT").map((char, i) => (
+              <motion.span
+                key={i}
+                variants={{
+                  hidden: { opacity: 0, y: 60 },
+                  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
+                }}
+                style={{ display: "inline-block" }}
+              >
+                {char}
+              </motion.span>
+            ))}
+          </span>
           <span
             className="contact-circle"
             aria-hidden="true"
@@ -145,7 +165,7 @@ export function ContactPage() {
               </g>
             </svg>
           </span>
-        </h1>
+        </motion.h1>
 
         <p
           className="contact-address"

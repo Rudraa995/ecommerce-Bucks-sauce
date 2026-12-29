@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import Image from "next/image";
 import { Minus, Plus, X } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { cn } from "@/lib/utils";
@@ -24,6 +23,8 @@ export function CartDrawer() {
     removeItem,
     setQuantity,
     totalQuantity,
+    addedName,
+    clearAdded,
   } = useCart();
 
   const discounted = totalQuantity >= DISCOUNT_THRESHOLD;
@@ -49,6 +50,22 @@ export function CartDrawer() {
 
   return (
     <>
+      {addedName && (
+        <div className="fixed bottom-4 right-4 z-[60] rounded-[10px] border border-[#120C08] bg-[#F5E4C8] px-4 py-3 text-[#120C08] shadow-lg">
+          <div className="flex items-center gap-3">
+            <span className="font-bold">Successfully added to cart</span>
+            <span className="text-sm">{addedName}</span>
+            <button
+              type="button"
+              onClick={clearAdded}
+              className="ml-2 font-bold"
+              aria-label="Dismiss"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
       {/* Overlay */}
       <div
         className={cn(
@@ -67,7 +84,9 @@ export function CartDrawer() {
           "fixed z-50 flex flex-col bg-[#F5E4C8] text-[#120C08] border border-[#120C08] transition-transform duration-[350ms] ease-out",
           "top-0 right-0 bottom-0 w-full",
           "md:top-[10px] md:right-[10px] md:bottom-[10px] md:w-[704px] md:rounded-[10px]",
-          isOpen ? "translate-x-0" : "translate-x-full",
+          isOpen
+            ? "translate-x-0 visible"
+            : "translate-x-[calc(100%+20px)] invisible",
         )}
         aria-label="Cart"
       >
@@ -98,17 +117,20 @@ export function CartDrawer() {
                   className="flex gap-[10px] p-[10px] border-b border-dashed border-[#C9B89C]"
                 >
                   <div
-                  className="relative h-[198px] w-[198px] max-md:h-[110px] max-md:w-[110px] shrink-0 overflow-hidden rounded-[10px] p-[8px] box-border"
+                  className="h-[198px] w-[198px] max-md:h-[110px] max-md:w-[110px] shrink-0 overflow-hidden rounded-[10px] p-[8px] box-border"
                   style={{
                     backgroundColor: PRODUCT_COLORS[item.id] ?? "#F5E4C8",
                   }}
                 >
-                  <Image
+                  <img
                     src={item.image}
                     alt={item.name}
-                    fill
-                    sizes="198px"
-                    className="object-contain object-center"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                      objectPosition: "center",
+                    }}
                   />
                 </div>
                   <div className="flex flex-1 flex-col gap-1">

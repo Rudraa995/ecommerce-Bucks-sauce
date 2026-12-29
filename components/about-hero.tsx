@@ -160,12 +160,15 @@ export function AboutHero() {
         style={motionStyle(titleY)}
         className="relative z-20 mx-auto flex w-full flex-col items-center text-center lg:max-w-[1440px] about-parallax"
       >
-        <p
+        <motion.p
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           className="about-outline-thin about-display text-[clamp(1rem,2.25vw,2.85rem)] leading-none tracking-[0.045em]"
           style={{ fontFamily: DISPLAY_FONT }}
         >
           It is not about cooking. It&apos;s about
-        </p>
+        </motion.p>
 
         <div
           aria-hidden="true"

@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
 } from "react";
 
 export type CartProduct = {
@@ -23,11 +24,13 @@ type CartContextValue = {
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (product: CartProduct) => void;
+  addItem: (product: CartProduct, quantity?: number) => void;
   removeItem: (id: string) => void;
   setQuantity: (id: string, quantity: number) => void;
   totalQuantity: number;
   isEmpty: boolean;
+  addedName: string | null;
+  clearAdded: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -38,6 +41,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [addedName, setAddedName] = useState<string | null>(null);
+  const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     try {
@@ -64,17 +69,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
 
-  const addItem = useCallback((product: CartProduct) => {
+  const addItem = useCallback((product: CartProduct, quantity: number = 1) => {
+    const qty = Math.max(1, quantity);
     setItems((prev) => {
       const existing = prev.find((i) => i.id === product.id);
       if (existing) {
         return prev.map((i) =>
-          i.id === product.id ? { ...i, quantity: i.quantity + 1 } : i,
+          i.id === product.id ? { ...i, quantity: i.quantity + qty } : i,
         );
       }
-      return [...prev, { ...product, quantity: 1 }];
+      return [...prev, { ...product, quantity: qty }];
     });
-    setIsOpen(true);
+    setAddedName(product.name);
+    if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    addedTimerRef.current = setTimeout(() => setAddedName(null), 2500);
   }, []);
 
   const removeItem = useCallback((id: string) => {
@@ -94,6 +102,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [items],
   );
 
+  const clearAdded = useCallback(() => {
+    if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    setAddedName(null);
+  }, []);
+
   const value: CartContextValue = {
     items,
     isOpen,
@@ -104,6 +117,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setQuantity,
     totalQuantity,
     isEmpty: items.length === 0,
+    addedName,
+    clearAdded,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
