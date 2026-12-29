@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type CSSProperties } from "react";
+import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
 
 const DISPLAY_FONT =
@@ -34,13 +35,13 @@ function OnionMascot() {
     <div className="relative mx-auto w-full max-w-[356px] select-none">
       <div className="about-float" style={floatStyle("10px", "7.5s")}>
         <div className="relative">
-          <img
+          <Image
             src="/images/about/onion-sweating.png"
             alt="A cartoon onion smiling through a single tear"
             width={1000}
             height={848}
+            sizes="(max-width: 768px) 90vw, 356px"
             draggable={false}
-            loading="lazy"
             className="aspect-[1000/848] h-auto w-full select-none object-contain"
           />
           <svg
@@ -244,13 +245,13 @@ export function AboutBelief() {
                   className="about-float flex h-full w-full items-center justify-center"
                   style={floatStyle("8px", "8.5s", "0.4s")}
                 >
-                  <img
+                  <Image
                     src="/images/processed/empty-bottle.png"
                     alt="An empty clear glass Bucks Sauce bottle with a black cap"
                     width={1728}
                     height={2304}
+                    sizes="(max-width: 1024px) 320px, 28vw"
                     draggable={false}
-                    loading="lazy"
                     className="mx-auto h-auto w-full max-w-[320px] select-none object-contain lg:h-full lg:max-h-none lg:w-auto lg:max-w-full lg:scale-[1.24]"
                   />
                 </div>

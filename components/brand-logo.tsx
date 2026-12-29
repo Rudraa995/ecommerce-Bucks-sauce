@@ -27,8 +27,7 @@ export function BrandLogo({ variant = "header", className }: BrandLogoProps) {
         width={width}
         height={height}
         priority
-        unoptimized
-        sizes={isHero ? "(max-width: 768px) 60vw, 25vw" : "64px"}
+        sizes={isHero ? "(max-width: 768px) 60vw, 25vw" : "220px"}
         className={cn(
           "w-auto object-contain",
           isHero

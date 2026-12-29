@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { gsap, BUCKS_EASE } from "@/lib/gsap";
+import { useCart } from "@/components/cart-provider";
 
 function splitChars(text: string) {
   return text.split("").map((char, index) => (
@@ -68,8 +70,16 @@ const CARDS: WeaponCard[] = [
   },
 ];
 
+const WEAPON_PRODUCTS = [
+  { id: "crushed-pineapple-02", name: "Crushed Pineapple Sriracha", image: "/images/processed/pineapple-bottle-cutout.png", price: 12 },
+  { id: "crushed-habanero-garlic-03", name: "Crushed Habanero Garlic", image: "/images/processed/habanero-bottle-cutout.png", price: 12 },
+  { id: "crushed-cherry-garlic-04", name: "Crushed Cherry Garlic", image: "/images/processed/cg4-bottle-cutout.png", price: 12 },
+  { id: "smoked-peach-01", name: "Smoked Peach Chipotle", image: "/images/processed/jar-peach-chipotle-cutout.png", price: 12 },
+];
+
 export function WeaponCards({ className = "" }: { className?: string }) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const { addItem } = useCart();
 
   return (
     <div
@@ -123,18 +133,24 @@ export function WeaponCards({ className = "" }: { className?: string }) {
                 animate={{ y: [0, -10, 0] }}
                 transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
               >
-                <img
+                <Image
                   src={card.fruit}
                   alt=""
                   aria-hidden="true"
+                  width={1100}
+                  height={1100}
+                  sizes="(max-width: 768px) 30vw, 12vw"
                   className="h-auto w-full object-contain"
                   style={{ transform: `rotate(${card.fruitRotate ?? 0}deg)` }}
                 />
               </motion.div>
             </motion.div>
-            <img
+            <Image
               src={card.bottle}
               alt={`${card.title} sauce bottle`}
+              width={459}
+              height={1100}
+              sizes="(max-width: 768px) 40vw, 16vw"
               className="pointer-events-none absolute left-1/2 z-20 w-auto -translate-x-1/2 object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.35)]"
               style={{
                 height: isHovered ? "55%" : "62%",
@@ -155,10 +171,13 @@ export function WeaponCards({ className = "" }: { className?: string }) {
               animate={isHovered ? { scale: 1, opacity: 1 } : { scale: 0.6, opacity: 0 }}
               transition={{ duration: 0.5, ease: "easeOut" }}
             >
-              <img
+              <Image
                 src="/images/processed/bucks-antlers-logo-cutout.png"
                 alt=""
                 aria-hidden="true"
+                width={1100}
+                height={624}
+                sizes="(max-width: 768px) 50vw, 18vw"
                 className="h-auto w-full object-contain"
               />
             </motion.div>
@@ -170,10 +189,13 @@ export function WeaponCards({ className = "" }: { className?: string }) {
                 animate={{ x: 0, y: 0, opacity: 1 }}
                 transition={{ duration: 0.5, ease: "easeOut" }}
               >
-                <img
+                <Image
                   src={card.hoverFruit}
                   alt=""
                   aria-hidden="true"
+                  width={1100}
+                  height={1100}
+                  sizes="(max-width: 768px) 30vw, 12vw"
                   className="h-auto w-full object-contain"
                 />
               </motion.div>
@@ -184,7 +206,11 @@ export function WeaponCards({ className = "" }: { className?: string }) {
               animate={isHovered ? { y: 0, opacity: 1 } : { y: 20, opacity: 0 }}
               transition={{ duration: 0.5, ease: "easeOut" }}
             >
-              <div className="flex items-center justify-between rounded-[8px] border border-[#F5E4C7] bg-[#F5E4C7] px-4 py-2">
+              <button
+                type="button"
+                onClick={() => addItem(WEAPON_PRODUCTS[index])}
+                className="flex w-full items-center justify-between rounded-[8px] border border-[#F5E4C7] bg-[#F5E4C7] px-4 py-2"
+              >
                 <span
                   style={{
                     fontFamily: "Oswald, sans-serif",
@@ -206,7 +232,7 @@ export function WeaponCards({ className = "" }: { className?: string }) {
                 >
                   $12.00
                 </span>
-              </div>
+              </button>
               <div className="flex items-center justify-between rounded-[8px] border border-[#F5E4C7] bg-transparent px-4 py-2">
                 <span
                   style={{

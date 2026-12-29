@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Ban, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useCart } from "@/components/cart-provider";
 
 const BASE_CIRCLE_COLOR = "#2B2818";
 const MAX_BOTTLES = 3;
@@ -76,11 +77,19 @@ function BottleOutline() {
   );
 }
 
+const BUILD_PACK_PRODUCTS = [
+  { id: "crushed-pineapple-02", name: "Crushed Pineapple Sriracha", image: "/images/processed/pineapple-bottle-cutout.png", price: 12 },
+  { id: "crushed-habanero-garlic-03", name: "Crushed Habanero Garlic", image: "/images/processed/habanero-bottle-cutout.png", price: 12 },
+  { id: "crushed-cherry-garlic-04", name: "Crushed Cherry Garlic", image: "/images/processed/cg4-bottle-cutout.png", price: 12 },
+  { id: "smoked-peach-01", name: "Smoked Peach Chipotle", image: "/images/processed/jar-peach-chipotle-cutout.png", price: 12 },
+];
+
 export function BuildPack() {
   const [selected, setSelected] = useState<SelectedBottle[]>([]);
   const [circleColor, setCircleColor] = useState(BASE_CIRCLE_COLOR);
   const [isAdding, setIsAdding] = useState(false);
   const addTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { addItem } = useCart();
 
   useEffect(() => {
     return () => {
@@ -200,6 +209,8 @@ export function BuildPack() {
                         src={product.bottle}
                         alt=""
                         aria-hidden="true"
+                        loading="lazy"
+                        decoding="async"
                         className="pointer-events-none absolute left-1/2 top-[8%] z-[1] h-[83%] w-auto -translate-x-1/2 object-contain drop-shadow-[0_8px_10px_rgba(0,0,0,0.35)]"
                       />
 
@@ -288,6 +299,8 @@ export function BuildPack() {
                           <img
                             src={product.bottle}
                             alt={`${product.name} bottle added to 3-pack`}
+                            loading="lazy"
+                            decoding="async"
                             className="h-auto w-full object-contain drop-shadow-[0_20px_24px_rgba(0,0,0,0.45)]"
                           />
                         </div>
@@ -316,6 +329,13 @@ export function BuildPack() {
               <button
                 type="button"
                 disabled={!isFull}
+                onClick={() => {
+                  if (!isFull) return;
+                  selected.forEach((b) => {
+                    const p = BUILD_PACK_PRODUCTS[b.productIndex];
+                    if (p) addItem(p);
+                  });
+                }}
                 className={cn(
                   "absolute bottom-[13%] left-1/2 z-40 flex w-[54%] -translate-x-1/2 items-center justify-center rounded-[8px] bg-[#F5E4C7] uppercase transition-all duration-200",
                   isFull

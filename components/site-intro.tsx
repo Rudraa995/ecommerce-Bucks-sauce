@@ -308,7 +308,6 @@ export function SiteIntro({
                   width={item.width}
                   height={item.height}
                   priority
-                  unoptimized
                   draggable={false}
                   sizes="220px"
                   className="h-auto w-full select-none object-contain"

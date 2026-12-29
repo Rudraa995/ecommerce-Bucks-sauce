@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ProductSlider } from "@/components/product-slider";
 import { BrandStory } from "@/components/brand-story";
 import { HeroHeading } from "@/components/hero-heading";
@@ -24,10 +25,13 @@ export default function HomePage() {
       <BrandStory />
       <IngredientCards />
       <div className="flex justify-center -mt-6 pb-16">
-        <img
+        <Image
           src="/images/processed/cross.png"
           alt=""
           aria-hidden="true"
+          width={2240}
+          height={1842}
+          sizes="(max-width: 768px) 180px, 260px"
           className="h-auto w-[clamp(120px,18vw,260px)]"
           style={{ clipPath: "inset(0 0 8% 0)" }}
         />

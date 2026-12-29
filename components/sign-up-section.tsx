@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 
 const CREAM = "#F5E3C6";
@@ -48,10 +49,12 @@ export function SignUpSection() {
           className="relative"
           style={{ width: "100%", height: "820px", borderRadius: "12px", overflow: "hidden" }}
         >
-          <img
+          <Image
             src="/images/processed/signup-bg.png"
             alt=""
-            style={{ width: "100%", height: "820px", objectFit: "cover", borderRadius: "12px", display: "block" }}
+            fill
+            sizes="100vw"
+            style={{ objectFit: "cover", borderRadius: "12px" }}
           />
 
           <div style={{ position: "absolute", top: "60px", left: 0, width: "100%", zIndex: 20 }}>

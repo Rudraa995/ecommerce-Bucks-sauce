@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+
 const REVIEWS_TITLE = "REVIEWS".split("");
 
 const DISPLAY_FONT = '"Peperoncino Sans Custom", "Anton", sans-serif';
@@ -40,11 +42,26 @@ function ReviewCard({
   handle,
   src,
   href,
+  active,
 }: {
   handle: string;
   src: string;
   href: string;
+  active: boolean;
 }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    if (active) {
+      el.muted = true;
+      el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  }, [active]);
+
   return (
     <div
       className="flex w-[76vw] shrink-0 flex-col sm:w-[46vw] lg:w-[calc((100vw-40px)/3)]"
@@ -77,17 +94,12 @@ function ReviewCard({
 
         <div className="relative aspect-[11/14] w-full overflow-hidden rounded-xl bg-[#1A130D]">
           <video
-            ref={(el) => {
-              if (!el) return;
-              el.muted = true;
-              el.play().catch(() => {});
-            }}
-            src={src}
+            ref={videoRef}
+            src={active ? src : undefined}
             muted
             loop
             playsInline
-            autoPlay
-            preload="metadata"
+            preload="none"
             aria-label={handle}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
@@ -98,8 +110,30 @@ function ReviewCard({
 }
 
 export function Reviews() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setInView(entry.isIntersecting);
+      },
+      { rootMargin: "300px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="reviews"
       aria-labelledby="reviews-heading"
       className="relative w-full overflow-x-clip bg-[#110B07] px-2.5 pb-0 text-[#F5E4C7]"
@@ -142,7 +176,7 @@ export function Reviews() {
               className="flex shrink-0 gap-2.5 pr-2.5"
             >
               {REVIEW_VIDEOS.map((review) => (
-                <ReviewCard key={review.handle} {...review} />
+                <ReviewCard key={review.handle} {...review} active={inView} />
               ))}
             </div>
           ))}

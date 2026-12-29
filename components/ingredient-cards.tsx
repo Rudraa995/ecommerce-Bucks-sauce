@@ -183,6 +183,7 @@ function IngredientCard({
           aria-hidden="true"
           width={400}
           height={400}
+          sizes="160px"
           className="h-20 w-auto object-contain sm:h-28"
         />
 
@@ -256,6 +257,7 @@ export function IngredientCards() {
                     aria-hidden="true"
                     width={400}
                     height={400}
+                    sizes="25vw"
                     className="h-auto w-full"
                     style={{ clipPath: "inset(0 0 4% 0)" }}
                   />

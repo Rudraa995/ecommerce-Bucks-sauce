@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type CSSProperties } from "react";
+import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
 
 const DISPLAY_FONT =
@@ -65,9 +66,12 @@ export function AboutHero() {
         className="pointer-events-none absolute right-[-12vw] top-[8vh] -z-10 w-[72vw] opacity-[0.42] mix-blend-screen sm:w-[58vw] md:right-[2vw] md:top-[2vw] md:w-[44vw] about-parallax"
       >
         <div className="about-smoke about-smoke--one">
-          <img
+          <Image
             src="/images/processed/about-smoke.png"
             alt=""
+            width={1025}
+            height={1578}
+            sizes="(max-width: 768px) 72vw, 44vw"
             draggable={false}
             className="h-auto w-full select-none"
           />
@@ -80,9 +84,12 @@ export function AboutHero() {
         className="pointer-events-none absolute left-[-18vw] top-[42vh] -z-10 w-[76vw] opacity-25 mix-blend-screen md:left-[8vw] md:top-[34vw] md:w-[42vw] about-parallax"
       >
         <div className="about-smoke about-smoke--two">
-          <img
+          <Image
             src="/images/processed/about-smoke.png"
             alt=""
+            width={1025}
+            height={1578}
+            sizes="(max-width: 768px) 76vw, 42vw"
             draggable={false}
             className="h-auto w-full scale-x-[-1] select-none"
           />
@@ -219,9 +226,12 @@ export function AboutHero() {
           className="about-float"
           style={floatStyle("18px", "7s", "0.2s", "-5deg", "2deg")}
         >
-          <img
+          <Image
             src="/images/processed/about-spatula.png"
             alt=""
+            width={1997}
+            height={1459}
+            sizes="(max-width: 768px) 40vw, 18vw"
             draggable={false}
             className="h-auto w-full select-none drop-shadow-[0_28px_25px_rgba(0,0,0,0.5)]"
           />
@@ -238,9 +248,12 @@ export function AboutHero() {
           className="about-float"
           style={floatStyle("14px", "6.5s", "0.7s", "2.5deg", "-2.5deg")}
         >
-          <img
+          <Image
             src="/images/processed/about-pot.png"
             alt=""
+            width={1108}
+            height={1570}
+            sizes="(max-width: 768px) 42vw, 16vw"
             draggable={false}
             className="h-auto w-full select-none drop-shadow-[0_30px_35px_rgba(0,0,0,0.55)]"
           />

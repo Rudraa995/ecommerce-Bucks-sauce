@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Menu, ShoppingBasket } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { TopMarquee } from "@/components/top-marquee";
+import { useCart } from "@/components/cart-provider";
 import { cn } from "@/lib/utils";
 
 export const NAV_LINKS = [
@@ -99,6 +100,7 @@ export function SiteHeader({
   const [compact, setCompact] = useState(false);
   const pathname = usePathname();
   const [hash, setHash] = useState("");
+  const { totalQuantity, openCart } = useCart();
 
   useEffect(() => {
     const update = () => setHash(window.location.hash);
@@ -219,28 +221,30 @@ export function SiteHeader({
               );
             })}
 
-            <a
-              href="#cart"
+            <button
+              type="button"
+              onClick={openCart}
               className={cn(
                 navLinkClass,
                 "ml-1",
-                isActive("#cart") ? "is-active text-[#857A66]" : "text-[#F5E3C6]",
+                "text-[#F5E3C6]",
               )}
-              aria-label="Cart"
+              aria-label={`Cart, ${totalQuantity} items`}
             >
-              <NavLabel label="Cart (0)" />
-            </a>
+              <NavLabel label={`Cart (${totalQuantity})`} />
+            </button>
           </nav>
 
           {/* Mobile nav, top-right */}
           <div className="flex items-center gap-2 md:hidden">
-            <a
-              href="#cart"
-              aria-label="Cart, 0 items"
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label={`Cart, ${totalQuantity} items`}
               className="inline-flex items-center px-2 py-1 font-display text-[1.18rem] uppercase leading-none tracking-[0.05em] text-cream transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard"
             >
-              <span aria-hidden="true">Cart (0)</span>
-            </a>
+              <span aria-hidden="true">Cart ({totalQuantity})</span>
+            </button>
 
             <button
               type="button"
@@ -286,13 +290,18 @@ export function SiteHeader({
               Get Sauce
             </Link>
 
-            <a href="#cart" aria-label="Cart, 0 items" className={compactIconButtonClass}>
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label={`Cart, ${totalQuantity} items`}
+              className={compactIconButtonClass}
+            >
               <ShoppingBasket
                 className="h-5 w-5 sm:h-[22px] sm:w-[22px]"
                 strokeWidth={2.1}
                 aria-hidden="true"
               />
-            </a>
+            </button>
 
             <button
               type="button"
