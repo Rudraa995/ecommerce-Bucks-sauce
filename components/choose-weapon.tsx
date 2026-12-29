@@ -72,13 +72,15 @@ export function WeaponCards({ className = "" }: { className?: string }) {
   const [hovered, setHovered] = useState<number | null>(null);
 
   return (
-    <div className={`grid w-full grid-cols-4 gap-[13px] ${className}`}>
+    <div
+      className={`flex w-full snap-x snap-mandatory gap-[13px] overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-2 md:overflow-visible md:pb-0 lg:grid-cols-4 ${className}`}
+    >
       {CARDS.map((card, index) => {
         const isHovered = hovered === index;
         return (
           <div
             key={card.title}
-            className="relative aspect-[459/731] overflow-hidden"
+            className="relative aspect-[459/731] w-[72vw] max-w-[320px] shrink-0 snap-center overflow-hidden md:w-auto md:max-w-none"
             style={{ backgroundColor: card.bg, borderRadius: 12 }}
             onMouseEnter={() => setHovered(index)}
             onMouseLeave={() => setHovered(null)}

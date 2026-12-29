@@ -307,3 +307,121 @@ body {
     animation: none;
   }
 }
+
+/* ---------- About page ---------- */
+
+.about-display {
+  font-family: var(--font-anton), "Anton", Impact, "Arial Narrow", sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.about-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.6px #f5e4c7;
+  paint-order: stroke fill;
+}
+
+.about-outline-thin {
+  color: transparent;
+  -webkit-text-stroke: 1px #f5e4c7;
+  paint-order: stroke fill;
+}
+
+@media (min-width: 768px) {
+  .about-outline {
+    -webkit-text-stroke-width: 2.4px;
+  }
+  .about-outline-thin {
+    -webkit-text-stroke-width: 1.5px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .about-outline {
+    -webkit-text-stroke-width: 3px;
+  }
+  .about-outline-thin {
+    -webkit-text-stroke-width: 1.8px;
+  }
+}
+
+/* Continuous up/down float for produce and kitchen props. */
+@keyframes about-float {
+  0%,
+  100% {
+    transform: translate3d(0, calc(var(--about-amp, 16px) * -1), 0)
+      rotate(var(--about-rot-a, 0deg));
+  }
+  50% {
+    transform: translate3d(0, var(--about-amp, 16px), 0)
+      rotate(var(--about-rot-b, 0deg));
+  }
+}
+
+.about-float {
+  animation: about-float var(--about-dur, 7s) ease-in-out
+    var(--about-delay, 0s) infinite;
+  will-change: transform;
+}
+
+/* Smoke drifts and breathes independently of the scroll parallax wrapper. */
+@keyframes about-smoke-drift {
+  0%,
+  100% {
+    transform: translate3d(-3%, 1.5%, 0) scale(1) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(4%, -3%, 0) scale(1.06) rotate(2deg);
+  }
+}
+
+.about-smoke {
+  animation: about-smoke-drift var(--about-smoke-dur, 15s) ease-in-out
+    var(--about-smoke-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.about-smoke--one {
+  --about-smoke-dur: 16s;
+}
+
+.about-smoke--two {
+  --about-smoke-dur: 21s;
+  --about-smoke-delay: -6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-float,
+  .about-smoke {
+    animation: none;
+  }
+  .about-parallax {
+    transform: none !important;
+  }
+}
+
+/*
+ * The travelling bottle is a desktop-only enhancement. Both layers are
+ * controlled with CSS (not JS) so server and client markup always match,
+ * even for visitors who request reduced motion.
+ */
+.about-bottle-layer,
+.about-bottle-static {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .about-bottle-layer {
+    display: block;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .about-bottle-layer {
+    display: none;
+  }
+  .about-bottle-static {
+    display: flex;
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { Menu, ShoppingBasket } from "lucide-react";
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils";
 export const NAV_LINKS = [
   { label: "Shop", href: "/shop" },
   { label: "Wholesale", href: "/wholesale" },
-  { label: "About", href: "#about" },
+  { label: "About", href: "/about" },
   { label: "Store", href: "#store" },
   { label: "Contact", href: "#contact" },
 ] as const;
@@ -25,11 +26,30 @@ type SiteHeaderProps = {
 };
 
 const navLinkClass =
-  "relative inline-flex items-center px-2 py-1 font-display text-[clamp(1.2rem,2.1vw,2.55rem)] uppercase leading-none tracking-[0.045em] text-cream transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard lg:px-3 " +
-  "after:absolute after:bottom-0 after:left-2 after:right-2 after:h-[3px] after:origin-left after:scale-x-0 after:bg-mustard after:transition-transform after:duration-200 after:content-[''] hover:after:scale-x-100 focus-visible:after:scale-x-100 lg:after:left-3 lg:after:right-3";
+  "nav-link relative inline-flex items-center px-2 py-1 font-display text-[clamp(1.2rem,2.1vw,2.55rem)] uppercase leading-none tracking-[0.045em] transition-transform duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard lg:px-3";
 
 const compactIconButtonClass =
   "relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-cream/70 text-cream transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none sm:h-11 sm:w-11";
+
+function NavLabel({ label }: { label: string }) {
+  return (
+    <>
+      {label.split("").map((ch, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className="nav-letter"
+          style={{
+            transitionDelay: `${i * 30}ms`,
+            animationDelay: `${i * 30}ms`,
+          }}
+        >
+          {ch === " " ? "\u00A0" : ch}
+        </span>
+      ))}
+    </>
+  );
+}
 
 function TwoLineMenuIcon({ className }: { className?: string }) {
   return (
@@ -77,6 +97,21 @@ export function SiteHeader({
   onOpenMenu,
 }: SiteHeaderProps) {
   const [compact, setCompact] = useState(false);
+  const pathname = usePathname();
+  const [hash, setHash] = useState("");
+
+  useEffect(() => {
+    const update = () => setHash(window.location.hash);
+    update();
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+
+  const isActive = (href: string) => {
+    if (href.startsWith("/")) return pathname === href;
+    if (pathname !== "/") return false;
+    return hash === href;
+  };
 
   // The moment the page is scrolled (even a little), the full navbar + marquee
   // give way to the compact bar. Scrolling back to the top restores the full
@@ -157,24 +192,43 @@ export function SiteHeader({
             aria-label="Primary"
             className="hidden items-center gap-1 md:-mt-1 md:flex lg:-mt-2 lg:gap-2 xl:gap-3"
           >
-            {NAV_LINKS.map((link) =>
-              link.href.startsWith("/") ? (
+            {NAV_LINKS.map((link) => {
+              const active = isActive(link.href);
+              const className = cn(
+                navLinkClass,
+                active ? "is-active text-[#857A66]" : "text-[#F5E3C6]",
+              );
+              return link.href.startsWith("/") ? (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={navLinkClass}
+                  className={className}
+                  aria-label={link.label}
                 >
-                  {link.label}
+                  <NavLabel label={link.label} />
                 </Link>
               ) : (
-                <a key={link.href} href={link.href} className={navLinkClass}>
-                  {link.label}
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className={className}
+                  aria-label={link.label}
+                >
+                  <NavLabel label={link.label} />
                 </a>
-              ),
-            )}
+              );
+            })}
 
-            <a href="#cart" className={cn(navLinkClass, "ml-1")}>
-              Cart (0)
+            <a
+              href="#cart"
+              className={cn(
+                navLinkClass,
+                "ml-1",
+                isActive("#cart") ? "is-active text-[#857A66]" : "text-[#F5E3C6]",
+              )}
+              aria-label="Cart"
+            >
+              <NavLabel label="Cart (0)" />
             </a>
           </nav>
 
