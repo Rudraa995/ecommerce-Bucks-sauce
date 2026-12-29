@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Menu, ShoppingBasket, X, Zap } from "lucide-react";
+import { Menu, ShoppingBasket, Zap } from "lucide-react";
 import { getProductDetail } from "@/lib/product-details";
 import { useCart } from "@/components/cart-provider";
 import { MobileMenu } from "@/components/mobile-menu";
@@ -44,6 +44,8 @@ function ImgOrPlaceholder({
     />
   );
 }
+
+const BEBAS = "var(--font-bebas), 'Bebas Neue', sans-serif";
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -86,6 +88,10 @@ export default function ProductDetailPage() {
     }, 150);
   };
 
+  const goPrev = () =>
+    switchImage((imgIndex - 1 + safeImages.length) % safeImages.length);
+  const goNext = () => switchImage((imgIndex + 1) % safeImages.length);
+
   const handleAddToCart = () => {
     addItem(
       {
@@ -99,13 +105,25 @@ export default function ProductDetailPage() {
     openCart();
   };
 
-  const arrowImages = safeImages.slice(0, 3);
-
   return (
-    <main className="min-h-screen bg-[#120C08] text-[#F5E4C8]">
+    <main
+      className="min-h-screen bg-[#120C08] text-[#F5E4C8]"
+      style={{
+        backgroundImage: product.patternBg ? `url(${product.patternBg})` : undefined,
+        backgroundRepeat: "repeat",
+        backgroundSize: "auto",
+      }}
+    >
       {/* Banner */}
       <div className="fixed top-0 left-0 right-0 z-40 flex h-[50px] items-center overflow-hidden bg-black text-cream">
-        <div className="marquee-track flex w-max items-center gap-[60px] whitespace-nowrap font-display text-[22px] font-normal uppercase leading-none tracking-[0.08em]">
+        <div
+          className="marquee-track flex w-max items-center gap-[60px] whitespace-nowrap text-[22px] uppercase leading-none tracking-[0.08em]"
+          style={{
+            fontFamily: BEBAS,
+            fontWeight: 400,
+            fontSynthesis: "none",
+          }}
+        >
           {Array.from({ length: 6 }, (_, i) => (
             <span key={i} className="flex items-center gap-[60px]">
               <Zap className="h-4 w-4 text-[#7D7263]" />
@@ -142,11 +160,13 @@ export default function ProductDetailPage() {
 
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
 
-      {/* Content */}
       <div className="mx-auto max-w-[1536px] px-[10px] pt-[60px]">
-        <div className="flex gap-[12px] max-[899px]:flex-col">
+        <div className="grid grid-cols-2 max-[899px]:grid-cols-1 gap-[12px] items-stretch">
           {/* LEFT IMAGE PANEL */}
-          <div className="relative h-[780px] w-[744px] max-[899px]:h-auto max-[899px]:w-full">
+          <div
+            className="relative h-full min-h-0 overflow-hidden rounded-[10px] max-[899px]:aspect-[4/5] max-[899px]:h-auto"
+            style={{ backgroundColor: product.accent }}
+          >
             {/* logo tab */}
             <div className="absolute left-0 top-[-8px] z-20 flex h-[68px] w-[146px] items-center justify-center rounded-br-[10px] bg-[#120C08]">
               <ImgOrPlaceholder
@@ -158,42 +178,42 @@ export default function ProductDetailPage() {
               />
             </div>
 
-            <div className="h-[780px] w-[744px] overflow-hidden rounded-[10px] max-[899px]:h-[500px] max-[899px]:w-full">
-              <div
-                className="h-full w-full transition-opacity duration-300"
-                style={{ opacity: fade ? 1 : 0 }}
-              >
-                <ImgOrPlaceholder
-                  src={safeImages[imgIndex % safeImages.length]}
-                  alt={product.name}
-                  width={744}
-                  height={780}
-                  className="h-full w-full object-cover"
-                />
-              </div>
+            <div
+              className="absolute inset-0 transition-opacity duration-300"
+              style={{ opacity: fade ? 1 : 0 }}
+            >
+              <ImgOrPlaceholder
+                src={safeImages[imgIndex % safeImages.length]}
+                alt={product.name}
+                width={744}
+                height={780}
+                className="absolute inset-0 h-full w-full object-cover"
+                style={{ objectPosition: "center bottom" }}
+              />
             </div>
-
             {/* arrows */}
-            <button
-              type="button"
-              onClick={() => switchImage(Math.max(0, imgIndex - 1))}
-              className="absolute right-[20px] top-[326px] flex h-[60px] w-[60px] items-center justify-center rounded-full bg-[#F5E4C8] text-[#120C08] text-[24px]"
-              aria-label="Previous image"
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              onClick={() => switchImage(Math.min(safeImages.length - 1, imgIndex + 1))}
-              className="absolute right-[20px] top-[395px] flex h-[60px] w-[60px] items-center justify-center rounded-full bg-[#F5E4C8] text-[#120C08] text-[24px]"
-              aria-label="Next image"
-            >
-              →
-            </button>
+            <div className="absolute right-[20px] top-1/2 z-30 flex -translate-y-1/2 flex-col gap-[10px]">
+              <button
+                type="button"
+                onClick={goPrev}
+                className="flex h-[60px] w-[60px] items-center justify-center rounded-full bg-[#F5E4C8] text-[#120C08] text-[24px]"
+                aria-label="Previous image"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                className="flex h-[60px] w-[60px] items-center justify-center rounded-full bg-[#F5E4C8] text-[#120C08] text-[24px]"
+                aria-label="Next image"
+              >
+                →
+              </button>
+            </div>
           </div>
 
           {/* RIGHT COLUMN */}
-          <div className="relative w-[744px] max-[899px]:w-full">
+          <div className="relative w-full">
             <div
               className="pointer-events-none absolute inset-0"
               style={{
@@ -202,31 +222,33 @@ export default function ProductDetailPage() {
                 opacity: 0.07,
               }}
             />
-            <div style={{ opacity: 1, background: "transparent" }}>
+            <div style={{ opacity: 1, background: "transparent", position: "relative" }}>
               {/* Title */}
               <div className="relative mt-[40px] text-center">
                 <h1
                   style={{
-                    fontFamily: "'Bebas Neue', sans-serif",
+                    fontFamily: BEBAS,
                     fontWeight: 400,
                     fontSynthesis: "none",
                     fontSize: 110,
-                    lineHeight: "96px",
+                    lineHeight: slug === "crushed-pineapple-sriracha" ? "80px" : "96px",
                     letterSpacing: "0.5px",
                     color: "#F5E4C8",
                     margin: 0,
                     display: "flex",
                     flexDirection: "column",
-                    gap: "4px",
+                    gap: slug === "crushed-pineapple-sriracha" ? "0px" : "4px",
                     alignItems: "center",
+                    textShadow: "none",
+                    WebkitTextStroke: "none",
                   }}
                 >
                   {product.titleLines.map((line, i) => (
                     <span key={i}>{line}</span>
                   ))}
                 </h1>
-                {/* mascot */}
-                <div className="pointer-events-none absolute right-0 top-[60px]">
+                {/* mascot overlapping end of title */}
+                <div className="pointer-events-none absolute right-0 top-[60%]">
                   <ImgOrPlaceholder
                     src={product.mascot}
                     alt=""
@@ -243,52 +265,70 @@ export default function ProductDetailPage() {
                 className="text-center"
                 style={{
                   marginTop: 38,
-                  fontFamily: "'Bebas Neue', sans-serif",
+                  fontFamily: BEBAS,
                   fontWeight: 400,
+                  fontSynthesis: "none",
                   fontSize: 19,
                   lineHeight: "18px",
                   color: "#F5E4C8",
+                  textShadow: "none",
+                  WebkitTextStroke: "none",
                 }}
               >
                 {product.taglineLines.map((line, i) => (
                   <span key={i}>
                     {line}
-                    <br />
+                    {slug === "crushed-pineapple-sriracha" ? " " : <br />}
                   </span>
                 ))}
               </p>
 
               {/* Cards */}
-              <div className="mt-[24px] flex gap-[12px]" style={{ marginTop: 390 - 40 - 38 - 96 * 3 ? 24 : 24 }}>
-                <div className="flex-1 rounded-[10px] border border-[#F5E4C8] p-[20px]" style={{ minHeight: 197 }}>
+              <div className="mt-[24px] flex gap-[12px]">
+                <div
+                  className="flex-1 rounded-[10px] border border-[#F5E4C8] p-[20px]"
+                  style={{ minHeight: 197 }}
+                >
                   <h3
                     style={{
-                      fontFamily: "'Bebas Neue', sans-serif",
+                      fontFamily: BEBAS,
                       fontWeight: 400,
+                      fontSynthesis: "none",
                       fontSize: 34,
                       color: "#F5E4C8",
                       margin: 0,
+                      textShadow: "none",
+                      WebkitTextStroke: "none",
                     }}
                   >
                     TASTE PROFILE
                   </h3>
                   <ul className="mt-[12px] space-y-[6px]">
                     {product.tasteProfile.map((b, i) => (
-                      <li key={i} className="flex items-center gap-[8px] text-[17px] leading-[20px]">
+                      <li
+                        key={i}
+                        className="flex items-center gap-[8px] text-[17px] leading-[20px]"
+                      >
                         <span className="inline-block h-[10px] w-[10px] rounded-full bg-[#F0914A]" />
                         {b}
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="flex-1 rounded-[10px] border border-[#F5E4C8] p-[20px]" style={{ minHeight: 197 }}>
+                <div
+                  className="flex-1 rounded-[10px] border border-[#F5E4C8] p-[20px]"
+                  style={{ minHeight: 197 }}
+                >
                   <h3
                     style={{
-                      fontFamily: "'Bebas Neue', sans-serif",
+                      fontFamily: BEBAS,
                       fontWeight: 400,
+                      fontSynthesis: "none",
                       fontSize: 34,
                       color: "#F5E4C8",
                       margin: 0,
+                      textShadow: "none",
+                      WebkitTextStroke: "none",
                     }}
                   >
                     PAIRS WITH
@@ -301,6 +341,7 @@ export default function ProductDetailPage() {
 
               {/* Bottom row */}
               <div className="mt-[12px] flex gap-[12px]">
+                {/* icons card */}
                 <div
                   className="flex-1 rounded-[10px] border border-[#F5E4C8] p-[20px]"
                   style={{ height: 162 }}
@@ -324,7 +365,11 @@ export default function ProductDetailPage() {
                         </div>
                         <span
                           className="text-center uppercase"
-                          style={{ fontSize: 14, fontFamily: "Inter Tight, Inter, sans-serif", fontWeight: 700 }}
+                          style={{
+                            fontSize: 14,
+                            fontFamily: "Inter Tight, Inter, sans-serif",
+                            fontWeight: 700,
+                          }}
                         >
                           {it.label}
                         </span>
@@ -333,6 +378,7 @@ export default function ProductDetailPage() {
                   </div>
                 </div>
 
+                {/* right column */}
                 <div className="flex-1 flex flex-col gap-[12px]">
                   <div
                     className="flex items-center rounded-[10px] border border-[#F5E4C8]"
@@ -370,7 +416,15 @@ export default function ProductDetailPage() {
                     type="button"
                     onClick={handleAddToCart}
                     className="flex items-center justify-between rounded-[10px] bg-[#F0914A] px-[20px] text-[#F5E4C8]"
-                    style={{ height: 76, fontFamily: "'Bebas Neue', sans-serif", fontSize: 24, fontWeight: 400 }}
+                    style={{
+                      height: 76,
+                      fontFamily: BEBAS,
+                      fontWeight: 400,
+                      fontSynthesis: "none",
+                      fontSize: 24,
+                      textShadow: "none",
+                      WebkitTextStroke: "none",
+                    }}
                   >
                     <span>ADD TO CART</span>
                     <span>${price.toFixed(2)}</span>

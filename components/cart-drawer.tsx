@@ -84,9 +84,7 @@ export function CartDrawer() {
           "fixed z-50 flex flex-col bg-[#F5E4C8] text-[#120C08] border border-[#120C08] transition-transform duration-[350ms] ease-out",
           "top-0 right-0 bottom-0 w-full",
           "md:top-[10px] md:right-[10px] md:bottom-[10px] md:w-[704px] md:rounded-[10px]",
-          isOpen
-            ? "translate-x-0 visible"
-            : "translate-x-[calc(100%+20px)] invisible",
+          isOpen ? "translate-x-0" : "translate-x-full md:translate-x-[calc(100%+10px)]",
         )}
         aria-label="Cart"
       >
