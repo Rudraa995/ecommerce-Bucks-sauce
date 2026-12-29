@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { gsap, BUCKS_EASE } from "@/lib/gsap";
@@ -71,10 +72,10 @@ const CARDS: WeaponCard[] = [
 ];
 
 const WEAPON_PRODUCTS = [
-  { id: "crushed-pineapple-02", name: "Crushed Pineapple Sriracha", image: "/images/processed/pineapple-bottle-cutout.png", price: 12 },
-  { id: "crushed-habanero-garlic-03", name: "Crushed Habanero Garlic", image: "/images/processed/habanero-bottle-cutout.png", price: 12 },
-  { id: "crushed-cherry-garlic-04", name: "Crushed Cherry Garlic", image: "/images/processed/cg4-bottle-cutout.png", price: 12 },
-  { id: "smoked-peach-01", name: "Smoked Peach Chipotle", image: "/images/processed/jar-peach-chipotle-cutout.png", price: 12 },
+  { id: "crushed-pineapple-02", slug: "crushed-pineapple-sriracha", name: "Crushed Pineapple Sriracha", image: "/images/processed/pineapple-bottle-cutout.png", price: 12 },
+  { id: "crushed-habanero-garlic-03", slug: "crushed-habanero-garlic", name: "Crushed Habanero Garlic", image: "/images/processed/habanero-bottle-cutout.png", price: 12 },
+  { id: "crushed-cherry-garlic-04", slug: "crushed-cherry-garlic", name: "Crushed Cherry Garlic", image: "/images/processed/cg4-bottle-cutout.png", price: 12 },
+  { id: "smoked-peach-01", slug: "smoked-peach-chipotle", name: "Smoked Peach Chipotle", image: "/images/processed/jar-peach-chipotle-cutout.png", price: 12 },
 ];
 
 export function WeaponCards({ className = "" }: { className?: string }) {
@@ -233,7 +234,10 @@ export function WeaponCards({ className = "" }: { className?: string }) {
                   $12.00
                 </span>
               </button>
-              <div className="flex items-center justify-between rounded-[8px] border border-[#F5E4C7] bg-transparent px-4 py-2">
+              <Link
+                href={`/shop/${WEAPON_PRODUCTS[index].slug}`}
+                className="flex items-center justify-between rounded-[8px] border border-[#F5E4C7] bg-transparent px-4 py-2 transition-colors hover:bg-[#100B06]/25"
+              >
                 <span
                   style={{
                     fontFamily: "Oswald, sans-serif",
@@ -250,7 +254,7 @@ export function WeaponCards({ className = "" }: { className?: string }) {
                   style={{ color: "#F5E4C7" }}
                   aria-hidden="true"
                 />
-              </div>
+              </Link>
             </motion.div>
           </div>
         );

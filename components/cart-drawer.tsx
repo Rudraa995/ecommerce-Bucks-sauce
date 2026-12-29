@@ -5,8 +5,8 @@ import { Minus, Plus, X } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { cn } from "@/lib/utils";
 
-const DISCOUNT_THRESHOLD = 3;
-const DISCOUNT_PER_BOTTLE = 0.8;
+const PACK_SIZE = 3;
+const PACK_SAVINGS = 4;
 
 const PRODUCT_COLORS: Record<string, string> = {
   "crushed-pineapple-02": "#BE8D3F",
@@ -27,7 +27,9 @@ export function CartDrawer() {
     clearAdded,
   } = useCart();
 
-  const discounted = totalQuantity >= DISCOUNT_THRESHOLD;
+  const packCount = Math.floor(totalQuantity / PACK_SIZE);
+  const savings = packCount * PACK_SAVINGS;
+  const discounted = packCount > 0;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -43,10 +45,11 @@ export function CartDrawer() {
     };
   }, [isOpen, closeCart]);
 
-  const total = items.reduce((sum, item) => {
-    const unit = discounted ? item.price - DISCOUNT_PER_BOTTLE : item.price;
-    return sum + unit * item.quantity;
-  }, 0);
+  const subtotal = items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0,
+  );
+  const total = Math.max(0, subtotal - savings);
 
   return (
     <>
@@ -106,9 +109,6 @@ export function CartDrawer() {
             </div>
           ) : (
             items.map((item) => {
-              const unitPrice = discounted
-                ? item.price - DISCOUNT_PER_BOTTLE
-                : item.price;
               return (
                 <div
                   key={item.id}
@@ -138,11 +138,6 @@ export function CartDrawer() {
                     <div className="font-sans text-[21px] max-md:text-[16px]">
                       1 bottle (16oz)
                     </div>
-                    {discounted && (
-                      <div className="font-sans text-[16px] text-[#6B5D4F] max-md:text-[13px]">
-                        3 PACK COMBO SALE (-$0.80)
-                      </div>
-                    )}
                     <div className="mt-auto flex flex-wrap items-end justify-between gap-2">
                       <div className="flex items-center gap-[10px]">
                         <div className="flex h-[58px] w-[122px] max-md:h-[44px] max-md:w-[90px] items-center justify-between rounded-[10px] border border-[#120C08] px-3">
@@ -179,13 +174,8 @@ export function CartDrawer() {
                         </button>
                       </div>
                       <div className="flex flex-col items-end">
-                        {discounted && (
-                          <div className="text-[16px] text-[#6B5D4F] line-through max-md:text-[13px]">
-                            ${item.price.toFixed(2)}
-                          </div>
-                        )}
                         <div className="text-[21px] font-bold max-md:text-[18px]">
-                          ${unitPrice.toFixed(2)}
+                          ${(item.price * item.quantity).toFixed(2)}
                         </div>
                       </div>
                     </div>
@@ -202,15 +192,25 @@ export function CartDrawer() {
           <div className="flex h-[54px] items-center justify-between text-[21px] max-md:text-[16px]">
             <div className="flex items-center gap-2">
               <span className="text-[#F0582A]">★</span>
-              <span>BEST VALUE</span>
+              <span>{discounted ? "3-PACK DISCOUNT" : "BEST VALUE"}</span>
             </div>
-            <div>Buy a 3-pack and save</div>
+            <div>
+              {discounted
+                ? `Saving $${savings.toFixed(2)} (${packCount}x 3-pack)`
+                : "Buy a 3-pack and save $4"}
+            </div>
           </div>
           <div className="border-t border-dashed border-[#C9B89C]" />
           <div className="flex h-[32px] items-center justify-between text-[21px] max-md:text-[16px]">
             <span>Shipping</span>
             <span>Calculated at Checkout</span>
           </div>
+          {discounted && (
+            <div className="flex h-[30px] items-center justify-between text-[18px] text-[#5B4D3E] max-md:text-[15px]">
+              <span>3-Pack Savings</span>
+              <span>-${savings.toFixed(2)}</span>
+            </div>
+          )}
           <div className="flex h-[32px] items-center justify-between text-[26px] font-bold max-md:text-[20px]">
             <span>Total</span>
             <span>${total.toFixed(2)}</span>

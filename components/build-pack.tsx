@@ -89,7 +89,7 @@ export function BuildPack() {
   const [circleColor, setCircleColor] = useState(BASE_CIRCLE_COLOR);
   const [isAdding, setIsAdding] = useState(false);
   const addTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { addItem } = useCart();
+  const { addItem, openCart } = useCart();
 
   useEffect(() => {
     return () => {
@@ -134,8 +134,9 @@ export function BuildPack() {
 
   return (
     <section
+      id="build-pack"
       aria-labelledby="build-pack-heading"
-      className="bg-[#110B07] px-3 py-5 text-[#F5E4C7] sm:px-4 sm:py-7 lg:px-5"
+      className="scroll-mt-16 bg-[#110B07] px-3 py-5 text-[#F5E4C7] sm:px-4 sm:py-7 lg:px-5"
     >
       <div className="mx-auto w-full max-w-[1880px] rounded-[16px] border border-dashed border-[#F5E4C7]/10 bg-[#110B07] px-5 py-12 sm:px-10 lg:px-16 lg:py-16 xl:px-20">
         <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8">
@@ -335,6 +336,7 @@ export function BuildPack() {
                     const p = BUILD_PACK_PRODUCTS[b.productIndex];
                     if (p) addItem(p);
                   });
+                  openCart();
                 }}
                 className={cn(
                   "absolute bottom-[13%] left-1/2 z-40 flex w-[54%] -translate-x-1/2 items-center justify-center rounded-[8px] bg-[#F5E4C7] uppercase transition-all duration-200",
