@@ -160,9 +160,9 @@ export function AboutStory() {
         aria-labelledby="superpower-heading"
         className="relative z-10 w-full px-4 sm:px-6 lg:px-[5vw]"
       >
-        <div className="mx-auto grid w-full max-w-[1920px] grid-cols-1 items-center gap-8 pt-12 lg:min-h-[74vh] lg:grid-cols-[42vw_minmax(0,37vw)] lg:gap-[2vw] lg:pt-4">
+        <div className="mx-auto grid w-full max-w-[1920px] grid-cols-1 items-center gap-8 pt-12 lg:min-h-[96vh] lg:grid-cols-[42vw_minmax(0,37vw)] lg:gap-[2vw] lg:pt-4">
           {/* Reserved runway for the sticky bottle on desktop */}
-          <div aria-hidden="true" className="hidden lg:block lg:h-[68vh]">
+          <div aria-hidden="true" className="hidden lg:block lg:h-[88vh]">
             <div className="about-bottle-static h-full items-center justify-start pl-[8vw]">
               <img
                 src="/images/processed/habanero-bottle-cutout.png"

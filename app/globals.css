@@ -328,12 +328,21 @@ body {
   paint-order: stroke fill;
 }
 
+.about-outline-dark {
+  color: transparent;
+  -webkit-text-stroke: 2px #100b06;
+  paint-order: stroke fill;
+}
+
 @media (min-width: 768px) {
   .about-outline {
     -webkit-text-stroke-width: 2.4px;
   }
   .about-outline-thin {
     -webkit-text-stroke-width: 1.5px;
+  }
+  .about-outline-dark {
+    -webkit-text-stroke-width: 3px;
   }
 }
 
@@ -343,6 +352,9 @@ body {
   }
   .about-outline-thin {
     -webkit-text-stroke-width: 1.8px;
+  }
+  .about-outline-dark {
+    -webkit-text-stroke-width: 3.5px;
   }
 }
 
@@ -391,13 +403,73 @@ body {
   --about-smoke-delay: -6s;
 }
 
+/* Sweating-onion mascot: quick blink and a single dripping tear. */
+@keyframes about-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+.about-blink {
+  animation: about-blink 6.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes about-tear-drip {
+  0%,
+  35% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.8);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(46px) scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(74px) scale(0.7);
+  }
+}
+
+.about-tear {
+  animation: about-tear-drip 3.6s ease-in infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .about-float,
-  .about-smoke {
+  .about-smoke,
+  .about-blink,
+  .about-tear {
     animation: none;
   }
   .about-parallax {
     transform: none !important;
+  }
+  /* Without the scroll-linked slide, the cards become a normal swipe row. */
+  .about-gallery {
+    height: auto !important;
+  }
+  .about-gallery-sticky {
+    position: static;
+    height: auto;
+    overflow: visible;
+    padding-block: 1rem 2.5rem;
+  }
+  .about-gallery-viewport {
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
 }
 

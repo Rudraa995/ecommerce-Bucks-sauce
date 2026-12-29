@@ -14,7 +14,7 @@ export const NAV_LINKS = [
   { label: "Wholesale", href: "/wholesale" },
   { label: "About", href: "/about" },
   { label: "Store", href: "#store" },
-  { label: "Contact", href: "#contact" },
+  { label: "Contact", href: "/contact" },
 ] as const;
 
 type SiteHeaderProps = {

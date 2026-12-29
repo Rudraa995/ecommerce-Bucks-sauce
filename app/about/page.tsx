@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { AboutBelief } from "@/components/about-belief";
+import { AboutChefVideo } from "@/components/about-chef-video";
+import { AboutGallery } from "@/components/about-gallery";
 import { AboutHero } from "@/components/about-hero";
 import { AboutStory } from "@/components/about-story";
 import { AboutValues } from "@/components/about-values";
@@ -19,6 +22,9 @@ export default function AboutPage() {
       >
         <AboutHero />
         <AboutStory />
+        <AboutGallery />
+        <AboutBelief />
+        <AboutChefVideo />
         <AboutValues />
       </main>
       <SiteFooter />

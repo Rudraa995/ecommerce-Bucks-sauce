@@ -39,6 +39,7 @@ export function AboutHero() {
   const smokeY2 = useTransform(scrollYProgress, [0, 1], ["0vh", "-48vh"]);
   const spatulaY = useTransform(scrollYProgress, [0, 1], ["0vh", "-34vh"]);
   const potY = useTransform(scrollYProgress, [0, 1], ["0vh", "-20vh"]);
+  const pineappleY = useTransform(scrollYProgress, [0, 1], ["0vh", "-30vh"]);
   const onionY = useTransform(scrollYProgress, [0, 1], ["0vh", "-62vh"]);
   const pepperY = useTransform(scrollYProgress, [0, 1], ["0vh", "-44vh"]);
   const titleY = useTransform(scrollYProgress, [0, 1], ["0vh", "-10vh"]);
@@ -88,11 +89,32 @@ export function AboutHero() {
         </div>
       </motion.div>
 
+      {/* Blurred pineapple, upper-left behind the headline */}
+      <motion.div
+        aria-hidden="true"
+        style={motionStyle(pineappleY)}
+        className="pointer-events-none absolute left-[-14vw] top-[10vw] z-10 w-[42vw] sm:left-[-8vw] sm:top-[-1vw] sm:w-[32vw] md:left-[19vw] md:top-[-12vw] md:w-[19.5vw] about-parallax"
+      >
+        <div
+          className="about-float"
+          style={floatStyle("14px", "9s", "0.1s", "2deg", "-3deg")}
+        >
+          <img
+            src="/images/about/hero-pineapple-blur.png"
+            alt=""
+            width={680}
+            height={609}
+            draggable={false}
+            className="h-auto w-full select-none opacity-75"
+          />
+        </div>
+      </motion.div>
+
       {/* Blurred onion, left edge */}
       <motion.div
         aria-hidden="true"
         style={motionStyle(onionY)}
-        className="pointer-events-none absolute left-[-18vw] top-[76vw] z-10 w-[44vw] sm:left-[-12vw] sm:w-[34vw] md:left-[-5vw] md:top-[49vw] md:w-[19vw] about-parallax"
+        className="pointer-events-none absolute left-[-18vw] top-[66vw] z-10 w-[40vw] sm:left-[-12vw] sm:w-[30vw] md:left-[-5vw] md:top-[41vw] md:w-[17vw] about-parallax"
       >
         <div
           className="about-float"
@@ -210,7 +232,7 @@ export function AboutHero() {
       <motion.div
         aria-hidden="true"
         style={motionStyle(potY)}
-        className="pointer-events-none absolute right-[-9vw] top-[58vw] z-30 w-[42vw] sm:right-[-4vw] sm:w-[34vw] md:right-[6vw] md:top-[20vw] md:w-[15.5vw] about-parallax"
+        className="pointer-events-none absolute right-[-3vw] top-[48vw] z-30 w-[42vw] sm:right-[1vw] sm:w-[34vw] md:right-[11vw] md:top-[12vw] md:w-[15.5vw] about-parallax"
       >
         <div
           className="about-float"
