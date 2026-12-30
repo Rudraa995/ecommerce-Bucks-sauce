@@ -293,7 +293,7 @@ export function ShopTrackBucks() {
           className="mt-8 lg:mt-10"
         >
           <Link
-            href="/find-us"
+            href="/store"
             className="group relative inline-flex w-fit min-w-[260px] cursor-pointer items-center justify-center rounded-[10px] bg-[#100B06] px-8 py-4 text-[18px] uppercase leading-[27px] text-[#F5E4C7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F5E4C7] lg:min-h-20 lg:min-w-[322px] lg:px-5 lg:py-3 lg:text-[30px] lg:leading-[45px]"
             style={{ fontFamily: DISPLAY_FONT }}
           >

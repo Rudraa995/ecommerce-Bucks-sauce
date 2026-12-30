@@ -226,3 +226,10 @@ node_modules/
 .next/
 out/
 *.tsbuildinfo
+
+# Authentication database + local scratch
+data/
+*.db
+*.db-shm
+*.db-wal
+.superpowers/

@@ -9,6 +9,7 @@ import { SiteIntro } from "@/components/site-intro";
 import { IntroReadyProvider } from "@/components/intro-ready";
 import { CartProvider } from "@/components/cart-provider";
 import { CartDrawer } from "@/components/cart-drawer";
+import { AuthProvider } from "@/components/auth-provider";
 
 const INTRO_STORAGE_KEY = "bucks-intro-seen";
 
@@ -16,6 +17,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const isProductDetail = /^\/shop\/[^/]+/.test(pathname);
+  const isCheckout = pathname === "/checkout" || pathname.startsWith("/checkout/");
+  const isAuthRoute =
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname.startsWith("/login/") ||
+    pathname.startsWith("/signup/");
+  const hideSiteChrome = isCheckout || isAuthRoute;
   const [introDone, setIntroDone] = useState(!isHome);
   const [menuOpen, setMenuOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
@@ -49,30 +57,32 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   return (
-    <CartProvider>
-      {!isProductDetail && (
-        <SiteHeader
-          headerRef={headerRef}
-          logoSlotRef={logoSlotRef}
-          revealed={introDone}
-          menuOpen={menuOpen}
-          onOpenMenu={openMenu}
-        />
-      )}
+    <AuthProvider>
+      <CartProvider>
+        {!isProductDetail && !hideSiteChrome && (
+          <SiteHeader
+            headerRef={headerRef}
+            logoSlotRef={logoSlotRef}
+            revealed={introDone}
+            menuOpen={menuOpen}
+            onOpenMenu={openMenu}
+          />
+        )}
 
-      <IntroReadyProvider value={introDone}>{children}</IntroReadyProvider>
+        <IntroReadyProvider value={introDone}>{children}</IntroReadyProvider>
 
-      <MobileMenu open={menuOpen} onClose={closeMenu} />
-      <CartDrawer />
+        {!hideSiteChrome && <MobileMenu open={menuOpen} onClose={closeMenu} />}
+        {!hideSiteChrome && <CartDrawer />}
 
-      {!introDone && (
-        <SiteIntro
-          headerRef={headerRef}
-          logoSlotRef={logoSlotRef}
-          onComplete={handleIntroComplete}
-          reducedMotion={Boolean(prefersReducedMotion)}
-        />
-      )}
-    </CartProvider>
+        {!introDone && (
+          <SiteIntro
+            headerRef={headerRef}
+            logoSlotRef={logoSlotRef}
+            onComplete={handleIntroComplete}
+            reducedMotion={Boolean(prefersReducedMotion)}
+          />
+        )}
+      </CartProvider>
+    </AuthProvider>
   );
 }

@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight, LogOut, X } from "lucide-react";
+import {
+  getAccountDisplayName,
+  getAccountInitials,
+} from "@/components/account-chip";
+import { useAuth } from "@/components/auth-provider";
 import { BrandLogo } from "@/components/brand-logo";
 import { NAV_LINKS } from "@/components/site-header";
 
@@ -18,6 +23,23 @@ const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function MobileMenu({ open, onClose }: MobileMenuProps) {
   const reduceMotion = useReducedMotion();
+  const { user, signOut } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutError(null);
+    try {
+      await signOut();
+      onClose();
+    } catch {
+      setSignOutError("Could not sign you out. Please try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -127,6 +149,50 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
               />
             </motion.a>
           </nav>
+
+          {user && (
+            <motion.div
+              className="mt-6 rounded-[12px] border border-cream/20 bg-cream/[0.04] p-4"
+              initial={{ opacity: 0, x: reduceMotion ? 0 : -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{
+                delay: reduceMotion ? 0 : 0.05 + (NAV_LINKS.length + 1) * 0.05,
+                duration: reduceMotion ? 0 : 0.24,
+                ease: EASE_OUT,
+              }}
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cream font-display text-[18px] uppercase leading-none tracking-[0.02em] text-ember"
+                >
+                  {getAccountInitials(user)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-body text-[16px] font-medium leading-[1.3] text-cream">
+                    {getAccountDisplayName(user)}
+                  </p>
+                  <p className="truncate font-body text-[13px] leading-[1.4] text-cream/60">
+                    {user.email}
+                  </p>
+                </div>
+              </div>
+              {signOutError && (
+                <p role="alert" className="mt-3 font-body text-[13px] text-[#ffb4ab]">
+                  {signOutError}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-cream/30 px-4 font-body text-[14px] font-medium text-cream transition-colors hover:border-cream hover:bg-cream hover:text-ember focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mustard disabled:cursor-wait disabled:opacity-70"
+              >
+                <LogOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                {signingOut ? "Signing out..." : "Sign out"}
+              </button>
+            </motion.div>
+          )}
 
           <p className="mt-auto pt-10 font-body text-sm leading-relaxed text-cream/60">
             Small-batch sauce. No shortcuts.

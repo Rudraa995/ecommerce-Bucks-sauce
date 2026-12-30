@@ -22,6 +22,7 @@ export type CartItem = CartProduct & { quantity: number };
 type CartContextValue = {
   items: CartItem[];
   isOpen: boolean;
+  hydrated: boolean;
   openCart: () => void;
   closeCart: () => void;
   addItem: (product: CartProduct, quantity?: number) => void;
@@ -37,6 +38,17 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 const STORAGE_KEY = "bucks-cart";
 
+function parseStoredItems(raw: string | null): CartItem[] | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed as CartItem[];
+  } catch {
+    // Ignore malformed storage values.
+  }
+  return null;
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -46,11 +58,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setItems(parsed);
-      }
+      const parsed = parseStoredItems(window.localStorage.getItem(STORAGE_KEY));
+      if (parsed) setItems(parsed);
     } catch {
       // ignore
     }
@@ -65,6 +74,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, [items, hydrated]);
+
+  // Keep open tabs in sync (for example, checkout opened in a new tab while
+  // items are still being added or adjusted in the original tab).
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return;
+      if (event.newValue === null) {
+        setItems([]);
+        return;
+      }
+      const parsed = parseStoredItems(event.newValue);
+      if (parsed) setItems(parsed);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
@@ -110,6 +135,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const value: CartContextValue = {
     items,
     isOpen,
+    hydrated,
     openCart,
     closeCart,
     addItem,

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
+import { useRequireAuth } from "@/components/auth-provider";
 
 const CREAM = "#F5E3C6";
 const BG = "#110B07";
@@ -12,6 +13,7 @@ const HOW = ["Instagram", "Google", "Friend", "Event", "Other"];
 
 export function SignUpSection() {
   const reduced = useReducedMotion();
+  const requireAuth = useRequireAuth();
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; email?: string; business?: string }>({});
   const [form, setForm] = useState({
@@ -32,8 +34,9 @@ export function SignUpSection() {
     return Object.keys(e).length === 0;
   };
 
-  const onSubmit = (ev: React.FormEvent) => {
+  const onSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
+    if (!(await requireAuth())) return;
     if (!validate()) return;
     setSubmitted(true);
   };

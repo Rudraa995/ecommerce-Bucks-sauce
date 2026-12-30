@@ -1,19 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type MouseEvent } from "react";
 import { Minus, Plus, X } from "lucide-react";
+import { useAuth, useRequireAuth } from "@/components/auth-provider";
 import { useCart } from "@/components/cart-provider";
+import {
+  PRODUCT_COLORS,
+  formatMoney,
+  getCartPricing,
+} from "@/lib/cart-pricing";
 import { cn } from "@/lib/utils";
-
-const PACK_SIZE = 3;
-const PACK_SAVINGS = 4;
-
-const PRODUCT_COLORS: Record<string, string> = {
-  "crushed-pineapple-02": "#BE8D3F",
-  "crushed-habanero-garlic-03": "#F15726",
-  "crushed-cherry-garlic-04": "#DA1F27",
-  "smoked-peach-01": "#EF8F4A",
-};
 
 export function CartDrawer() {
   const {
@@ -22,13 +18,28 @@ export function CartDrawer() {
     closeCart,
     removeItem,
     setQuantity,
-    totalQuantity,
     addedName,
     clearAdded,
   } = useCart();
+  const { isAuthenticated } = useAuth();
+  const requireAuth = useRequireAuth();
 
-  const packCount = Math.floor(totalQuantity / PACK_SIZE);
-  const savings = packCount * PACK_SAVINGS;
+  const handleCheckoutClick = async (event: MouseEvent<HTMLAnchorElement>) => {
+    // Signed-in visitors keep the existing new-tab checkout link.
+    if (isAuthenticated) {
+      closeCart();
+      return;
+    }
+
+    event.preventDefault();
+    const allowed = await requireAuth("/checkout");
+    closeCart();
+    if (allowed) {
+      window.open("/checkout", "_blank", "noopener,noreferrer");
+    }
+  };
+
+  const { packCount, savingsCents, totalCents } = getCartPricing(items);
   const discounted = packCount > 0;
 
   useEffect(() => {
@@ -44,12 +55,6 @@ export function CartDrawer() {
       document.body.style.overflow = prev;
     };
   }, [isOpen, closeCart]);
-
-  const subtotal = items.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0,
-  );
-  const total = Math.max(0, subtotal - savings);
 
   return (
     <>
@@ -196,7 +201,7 @@ export function CartDrawer() {
             </div>
             <div>
               {discounted
-                ? `Saving $${savings.toFixed(2)} (${packCount}x 3-pack)`
+                ? `Saving ${formatMoney(savingsCents)} (${packCount}x 3-pack)`
                 : "Buy a 3-pack and save $4"}
             </div>
           </div>
@@ -208,31 +213,39 @@ export function CartDrawer() {
           {discounted && (
             <div className="flex h-[30px] items-center justify-between text-[18px] text-[#5B4D3E] max-md:text-[15px]">
               <span>3-Pack Savings</span>
-              <span>-${savings.toFixed(2)}</span>
+              <span>-{formatMoney(savingsCents)}</span>
             </div>
           )}
           <div className="flex h-[32px] items-center justify-between text-[26px] font-bold max-md:text-[20px]">
             <span>Total</span>
-            <span>${total.toFixed(2)}</span>
+            <span>{formatMoney(totalCents)}</span>
           </div>
         </div>
 
         {/* Checkout area */}
         <div className="shrink-0 bg-[#120C08] p-[10px]">
-          <button
-            type="button"
-            disabled={items.length === 0}
-            onClick={() => {}}
-            className={cn(
-              "flex h-[72px] w-full items-center justify-between rounded-[10px] bg-[#F5E4C8] px-[20px] font-display font-bold uppercase text-[26px] max-md:text-[20px]",
-              items.length === 0
-                ? "cursor-not-allowed opacity-50"
-                : "hover:brightness-105 active:scale-[0.99]",
-            )}
-          >
-            <span>PROCEED TO CHECKOUT</span>
-            <span>→</span>
-          </button>
+          {items.length === 0 ? (
+            <button
+              type="button"
+              disabled
+              className="flex h-[72px] w-full cursor-not-allowed items-center justify-between rounded-[10px] bg-[#F5E4C8] px-[20px] font-display text-[26px] font-bold uppercase opacity-50 max-md:text-[20px]"
+            >
+              <span>PROCEED TO CHECKOUT</span>
+              <span>→</span>
+            </button>
+          ) : (
+            <a
+              href="/checkout"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleCheckoutClick}
+              aria-label="Proceed to checkout (opens in a new tab)"
+              className="flex h-[72px] w-full items-center justify-between rounded-[10px] bg-[#F5E4C8] px-[20px] font-display text-[26px] font-bold uppercase transition-transform hover:brightness-105 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F5E4C8] max-md:text-[20px]"
+            >
+              <span>PROCEED TO CHECKOUT</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          )}
         </div>
       </aside>
     </>

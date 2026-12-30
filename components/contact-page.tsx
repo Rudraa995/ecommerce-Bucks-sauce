@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { useRequireAuth } from "@/components/auth-provider";
 import { SiteFooter } from "@/components/site-footer";
 
 const BG = "#110B07";
@@ -31,6 +32,7 @@ const RAYS = Array.from({ length: 48 }, (_, i) => {
 export function ContactPage() {
 
   const reducedMotion = useReducedMotion();
+  const requireAuth = useRequireAuth();
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; email?: string; message?: string }>({});
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -45,8 +47,9 @@ export function ContactPage() {
     return Object.keys(e).length === 0;
   };
 
-  const onSubmit = (ev: React.FormEvent) => {
+  const onSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
+    if (!(await requireAuth())) return;
     if (!validate()) return;
     setSubmitted(true);
   };

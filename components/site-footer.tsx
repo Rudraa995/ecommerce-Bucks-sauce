@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRequireAuth } from "@/components/auth-provider";
 
 const DISPLAY_FONT =
   '"Peperoncino Sans Custom", var(--font-anton), "Anton", sans-serif';
@@ -88,11 +89,13 @@ const socialClass =
   "flex flex-1 items-center justify-center rounded-[10px] border-2 border-[#F5E4C7] bg-transparent px-3 py-6 text-[#F5E4C7] transition-colors duration-200 hover:border-[#F5E4C7] hover:bg-[#F5E4C7] hover:text-[#100B06] active:border-[#F5E4C7] active:bg-[#F5E4C7] active:text-[#100B06] focus-visible:border-[#F5E4C7] focus-visible:bg-[#F5E4C7] focus-visible:text-[#100B06] focus-visible:outline-none lg:min-h-[72px] lg:px-5 lg:py-3";
 
 export function SiteFooter() {
+  const requireAuth = useRequireAuth();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState("");
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!(await requireAuth())) return;
     if (!email.trim()) return;
     setStatus("Thanks for subscribing to the Bucks Club.");
     setEmail("");

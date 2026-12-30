@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { Menu, ShoppingBasket } from "lucide-react";
+import { AccountChip } from "@/components/account-chip";
 import { BrandLogo } from "@/components/brand-logo";
 import { TopMarquee } from "@/components/top-marquee";
 import { useCart } from "@/components/cart-provider";
@@ -14,7 +15,7 @@ export const NAV_LINKS = [
   { label: "Shop", href: "/shop" },
   { label: "Wholesale", href: "/wholesale" },
   { label: "About", href: "/about" },
-  { label: "Store", href: "#store" },
+  { label: "Store", href: "/store" },
   { label: "Contact", href: "/contact" },
 ] as const;
 
@@ -221,6 +222,8 @@ export function SiteHeader({
               );
             })}
 
+            <AccountChip variant="full" className="ml-1" />
+
             <button
               type="button"
               onClick={openCart}
@@ -237,6 +240,7 @@ export function SiteHeader({
 
           {/* Mobile nav, top-right */}
           <div className="flex items-center gap-2 md:hidden">
+            <AccountChip variant="compact" />
             <button
               type="button"
               onClick={openCart}
@@ -289,6 +293,8 @@ export function SiteHeader({
             >
               Get Sauce
             </Link>
+
+            <AccountChip variant="compact" />
 
             <button
               type="button"
