@@ -1,18 +1,18 @@
-import { mkdirSync } from "node:fs";
-import path from "node:path";
-import Database from "better-sqlite3";
+import { Pool } from "pg";
 import { betterAuth } from "better-auth";
 import { bearer, jwt, username } from "better-auth/plugins";
 
-const databasePath = process.env.AUTH_DB_PATH
-  ? path.resolve(process.cwd(), process.env.AUTH_DB_PATH)
-  : path.join(process.cwd(), "data", "auth.db");
+const databaseUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error(
+    "DATABASE_URL is missing. Add the Neon connection string to .env.",
+  );
+}
 
-mkdirSync(path.dirname(databasePath), { recursive: true });
-
-const database = new Database(databasePath);
-database.pragma("journal_mode = WAL");
-database.pragma("foreign_keys = ON");
+const database = new Pool({
+  connectionString: databaseUrl,
+  ssl: { rejectUnauthorized: false },
+});
 
 const baseURL = process.env.BETTER_AUTH_URL || "http://localhost:3000";
 

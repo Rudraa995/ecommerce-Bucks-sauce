@@ -250,6 +250,11 @@ export function SiteIntro({
       cancelled = true;
       timers.forEach((timer) => window.clearTimeout(timer));
       stopAllControls();
+      // Commit final resting states so unmounting doesn't leave the header
+      // (or logo) stuck at the intro's initial opacity: 0.
+      if (headerEl) headerEl.style.opacity = "1";
+      if (logoEl) logoEl.style.opacity = "1";
+      if (slotEl) slotEl.style.opacity = "1";
     };
   }, [headerRef, logoSlotRef, onComplete, reducedMotion]);
 

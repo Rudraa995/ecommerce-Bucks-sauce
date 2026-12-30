@@ -1,0 +1,10 @@
+import Database from "better-sqlite3";
+const db = new Database("data/auth.db");
+const u = db.prepare('SELECT * FROM user LIMIT 2').all();
+console.log("USER:", JSON.stringify(u, null, 2));
+const s = db.prepare('SELECT * FROM session LIMIT 1').all();
+console.log("SESSION:", JSON.stringify(s, null, 2));
+const j = db.prepare('SELECT * FROM jwks LIMIT 1').all();
+console.log("JWKS createdAt:", typeof j[0].createdAt, JSON.stringify(j[0].createdAt));
+console.log("JWKS expiresAt:", JSON.stringify(j[0].expiresAt));
+db.close();
