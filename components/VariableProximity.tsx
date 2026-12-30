@@ -125,7 +125,7 @@ const VariableProximity = forwardRef((props: any, ref: any) => {
     const parent = root.parentElement;
     const observer = parent && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(queue) : null;
     if (parent) observer?.observe(parent);
-    document.fonts?.ready.then(() => queue());
+    document.fonts?.ready?.then(() => queue());
 
     return () => {
       live = false;
@@ -332,7 +332,7 @@ const VariableProximity = forwardRef((props: any, ref: any) => {
       });
       observer.observe(rootRef.current);
     }
-    if (waving) document.fonts?.ready.then(relayout);
+    if (waving) document.fonts?.ready?.then(relayout);
 
     schedule();
 
@@ -364,7 +364,7 @@ const VariableProximity = forwardRef((props: any, ref: any) => {
     lineStarts
   ]);
 
-  const words: string[] = String(label ?? '').split(' ');
+  const words = label.split(' ');
   const breakSet = new Set(lineStarts ? lineStarts.split(',').map(Number) : []);
   let letterIndex = 0;
 
@@ -381,7 +381,7 @@ const VariableProximity = forwardRef((props: any, ref: any) => {
       }}
       {...restProps}
     >
-      {words.map((word, wordIndex) => (
+      {words.map((word: string, wordIndex: number) => (
         <Fragment key={wordIndex}>
           {breakSet.has(wordIndex) && <br />}
           <span data-word="" style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>

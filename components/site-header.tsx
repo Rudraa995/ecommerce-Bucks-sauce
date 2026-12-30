@@ -8,6 +8,7 @@ import { Menu, ShoppingBasket } from "lucide-react";
 import { AccountChip } from "@/components/account-chip";
 import { BrandLogo } from "@/components/brand-logo";
 import { TopMarquee } from "@/components/top-marquee";
+import VariableProximity from "@/components/VariableProximity";
 import { useCart } from "@/components/cart-provider";
 import { cn } from "@/lib/utils";
 
@@ -246,7 +247,7 @@ export function SiteHeader({
               aria-label={`Cart, ${totalQuantity} items`}
               className="inline-flex items-center px-2 py-1 font-display text-[1.18rem] uppercase leading-none tracking-[0.05em] text-cream transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard"
             >
-              <span aria-hidden="true">Cart ({totalQuantity})</span>
+              <VariableProximity label={`Cart (${totalQuantity})`} />
             </button>
             <AccountChip variant="compact" />
 
@@ -291,7 +292,7 @@ export function SiteHeader({
               href="/shop"
               className="shop-btn inline-flex h-10 items-center justify-center rounded-[10px] bg-cream px-4 font-display text-[1.05rem] uppercase leading-none tracking-[0.07em] text-ember transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none sm:h-11 sm:px-6 sm:text-[1.15rem]"
             >
-              Get Sauce
+              <VariableProximity label="Get Sauce" />
             </Link>
 
             <button

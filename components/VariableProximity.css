@@ -1,3 +1,8 @@
+/* Keep the site's own fonts; only the font-variation-settings animation is applied. */
+.variable-proximity {
+  font-family: inherit;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

@@ -8,6 +8,7 @@ import {
   Search,
 } from "lucide-react";
 import { useAuth, useRequireAuth } from "@/components/auth-provider";
+import { useCart } from "@/components/cart-provider";
 import { CheckoutLogo } from "@/components/checkout-logo";
 import { cn } from "@/lib/utils";
 
@@ -271,6 +272,7 @@ function PaymentOption({
 export function CheckoutForm() {
   const requireAuth = useRequireAuth();
   const { user } = useAuth();
+  const { items: cartItems } = useCart();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
   const [stateValue, setStateValue] = useState("");
   const [saveInfoVisible, setSaveInfoVisible] = useState(true);
@@ -296,9 +298,30 @@ export function CheckoutForm() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!(await requireAuth())) return;
-    setOrderNotice(
-      "Online payment isn't connected yet. Please contact us to finish your order.",
-    );
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: cartItems.map((i) => ({
+            id: i.id,
+            name: i.name,
+            price: i.price,
+            quantity: i.quantity,
+            image: i.image,
+          })),
+        }),
+      });
+      if (res.ok) {
+        setOrderNotice(
+          "Order saved. Online payment isn't connected yet — please contact us to finish your order.",
+        );
+      } else {
+        setOrderNotice("Could not save your order. Please try again.");
+      }
+    } catch {
+      setOrderNotice("Could not save your order. Please try again.");
+    }
   };
 
   return (

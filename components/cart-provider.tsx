@@ -9,6 +9,7 @@ import {
   useState,
   useRef,
 } from "react";
+import { useAuth } from "@/components/auth-provider";
 
 export type CartProduct = {
   id: string;
@@ -55,6 +56,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [addedName, setAddedName] = useState<string | null>(null);
   const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { user } = useAuth();
+  const dbSyncRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -74,6 +77,49 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, [items, hydrated]);
+
+  // Sync cart with the database for signed-in users.
+  useEffect(() => {
+    if (!user || !hydrated) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/cart");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        const remote = Array.isArray(data.items) ? data.items : [];
+        if (remote.length > 0) {
+          setItems(remote);
+        } else if (items.length > 0) {
+          await fetch("/api/cart", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ items }),
+          });
+        }
+        dbSyncRef.current = true;
+      } catch {
+        // ignore network errors; localStorage remains source of truth
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, hydrated]);
+
+  useEffect(() => {
+    if (!user || !hydrated || !dbSyncRef.current) return;
+    const handle = setTimeout(() => {
+      fetch("/api/cart", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      }).catch(() => {});
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [items, user?.id, hydrated]);
 
   // Keep open tabs in sync (for example, checkout opened in a new tab while
   // items are still being added or adjusted in the original tab).

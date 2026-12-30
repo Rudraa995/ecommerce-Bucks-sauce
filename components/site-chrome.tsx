@@ -58,31 +58,31 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthProvider>
-        <CartProvider>
-          {!isProductDetail && !hideSiteChrome && (
-            <SiteHeader
-              headerRef={headerRef}
-              logoSlotRef={logoSlotRef}
-              revealed={introDone}
-              menuOpen={menuOpen}
-              onOpenMenu={openMenu}
-            />
-          )}
+      <CartProvider>
+        {!isProductDetail && !hideSiteChrome && (
+          <SiteHeader
+            headerRef={headerRef}
+            logoSlotRef={logoSlotRef}
+            revealed={introDone}
+            menuOpen={menuOpen}
+            onOpenMenu={openMenu}
+          />
+        )}
 
-          <IntroReadyProvider value={introDone}>{children}</IntroReadyProvider>
+        <IntroReadyProvider value={introDone}>{children}</IntroReadyProvider>
 
-          {!hideSiteChrome && <MobileMenu open={menuOpen} onClose={closeMenu} />}
-          {!hideSiteChrome && <CartDrawer />}
+        {!hideSiteChrome && <MobileMenu open={menuOpen} onClose={closeMenu} />}
+        {!hideSiteChrome && <CartDrawer />}
 
-          {!introDone && (
-            <SiteIntro
-              headerRef={headerRef}
-              logoSlotRef={logoSlotRef}
-              onComplete={handleIntroComplete}
-              reducedMotion={Boolean(prefersReducedMotion)}
-            />
-          )}
-        </CartProvider>
-      </AuthProvider>
+        {!introDone && (
+          <SiteIntro
+            headerRef={headerRef}
+            logoSlotRef={logoSlotRef}
+            onComplete={handleIntroComplete}
+            reducedMotion={Boolean(prefersReducedMotion)}
+          />
+        )}
+      </CartProvider>
+    </AuthProvider>
   );
 }
