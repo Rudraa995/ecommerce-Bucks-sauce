@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Bebas_Neue, DM_Sans, Inter, Inter_Tight, Oswald } from "next/font/google";
 import { SiteChrome } from "@/components/site-chrome";
+import { GlobalProximity } from "@/components/global-proximity";
 import "@flaticon/flaticon-uicons/css/regular/rounded.css";
 import "./globals.css";
 
@@ -71,6 +72,7 @@ export default function RootLayout({
             .marquee-track { animation: none !important; transform: none !important; }
           `}</style>
         </noscript>
+        <GlobalProximity />
         <SiteChrome>{children}</SiteChrome>
       </body>
     </html>

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth, type AuthUser } from "@/components/auth-provider";
 import { cn } from "@/lib/utils";
 
@@ -137,7 +139,27 @@ export function AccountChip({ variant = "full", className }: AccountChipProps) {
     }
   }, [close, signOut, signingOut]);
 
-  if (!user) return null;
+  const pathname = usePathname();
+  if (!user) {
+    const isCompact = variant === "compact";
+    const loginHref = `/login?next=${encodeURIComponent(pathname || "/")}`;
+    return (
+      <Link
+        href={loginHref}
+        className={cn(
+          "shrink-0 items-center justify-center text-cream transition-[transform,border-color,background-color] duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none",
+          isCompact
+            ? "inline-flex h-12 w-12 rounded-full border border-cream/40 bg-cream/10 font-display text-[16px] text-white uppercase leading-none tracking-[0.12em] hover:border-cream/80 hover:bg-cream/20 active:scale-95 sm:h-13 sm:w-13"
+            : "inline-flex gap-2 rounded-full border border-cream/40 bg-[#100B06]/30 px-5 py-2.5 hover:border-cream/80 hover:bg-cream/10 active:scale-[0.98]",
+        )}
+        aria-label="Log in"
+      >
+        <span className={cn("font-display uppercase leading-none tracking-[0.12em]", isCompact ? "text-[16px]" : "text-[16px] lg:text-[18px]")}>
+          Login
+        </span>
+      </Link>
+    );
+  }
 
   const displayName = getAccountDisplayName(user);
   const initials = getAccountInitials(user);
@@ -157,7 +179,7 @@ export function AccountChip({ variant = "full", className }: AccountChipProps) {
         className={cn(
           "shrink-0 items-center justify-center text-cream transition-[transform,border-color,background-color] duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mustard motion-reduce:transition-none",
           isCompact
-            ? "inline-flex h-10 w-10 rounded-full border border-cream/40 bg-cream/10 font-display text-[15px] uppercase leading-none tracking-[0.02em] hover:border-cream/80 hover:bg-cream/20 active:scale-95 sm:h-11 sm:w-11"
+            ? "inline-flex h-10 w-10 rounded-full border border-cream/40 bg-cream/10 font-display text-[15px] text-white uppercase leading-none tracking-[0.02em] hover:border-cream/80 hover:bg-cream/20 active:scale-95 sm:h-11 sm:w-11"
             : "inline-flex gap-2 rounded-full border border-cream/40 bg-[#100B06]/30 py-1 pl-1 pr-3 hover:border-cream/80 hover:bg-cream/10 active:scale-[0.98]",
           className,
         )}

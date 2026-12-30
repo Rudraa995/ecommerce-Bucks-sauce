@@ -221,32 +221,41 @@ function useIsDesktop() {
   return isDesktop;
 }
 
-/** Splits text into per-character spans while keeping words unbreakable. */
+/** Typewriter effect: characters appear one by one, with a blinking cursor. */
 function AnimatedTitleChars() {
-  const words = TITLE.split(" ");
+  const chars = Array.from(TITLE);
 
   return (
     <>
-      {words.map((word, wordIndex) => (
-        <Fragment key={`${word}-${wordIndex}`}>
-          <span className="inline-block whitespace-nowrap">
-            {Array.from(word).map((char, charIndex) => (
-              <motion.span
-                key={charIndex}
-                variants={titleCharVariants}
-                className="inline-block will-change-transform"
-              >
-                {char}
-              </motion.span>
-            ))}
-          </span>
-          {word === "WE" ? (
-            <br />
-          ) : wordIndex < words.length - 1 ? (
-            " "
-          ) : null}
-        </Fragment>
-      ))}
+      {chars.map((char, index) => {
+        if (char === " ") {
+          // Preserve word spacing; break after "WE".
+          const prev = chars.slice(0, index).join("");
+          if (prev.endsWith("WE")) {
+            return <br key={index} />;
+          }
+          return <span key={index}>{" "}</span>;
+        }
+        return (
+          <motion.span
+            key={index}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.05, delay: index * 0.06, ease: "linear" }}
+            className="inline-block will-change-transform"
+          >
+            {char}
+          </motion.span>
+        );
+      })}
+      <motion.span
+        aria-hidden="true"
+        className="inline-block w-[0.08em] align-baseline"
+        animate={{ opacity: [1, 0, 1] }}
+        transition={{ duration: 0.9, repeat: Infinity, ease: "linear" }}
+      >
+        |
+      </motion.span>
     </>
   );
 }

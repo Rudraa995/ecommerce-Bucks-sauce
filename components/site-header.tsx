@@ -222,8 +222,6 @@ export function SiteHeader({
               );
             })}
 
-            <AccountChip variant="full" className="ml-1" />
-
             <button
               type="button"
               onClick={openCart}
@@ -236,11 +234,12 @@ export function SiteHeader({
             >
               <NavLabel label={`Cart (${totalQuantity})`} />
             </button>
+
+            <AccountChip variant="full" className="ml-1" />
           </nav>
 
           {/* Mobile nav, top-right */}
           <div className="flex items-center gap-2 md:hidden">
-            <AccountChip variant="compact" />
             <button
               type="button"
               onClick={openCart}
@@ -249,6 +248,7 @@ export function SiteHeader({
             >
               <span aria-hidden="true">Cart ({totalQuantity})</span>
             </button>
+            <AccountChip variant="compact" />
 
             <button
               type="button"
@@ -294,8 +294,6 @@ export function SiteHeader({
               Get Sauce
             </Link>
 
-            <AccountChip variant="compact" />
-
             <button
               type="button"
               onClick={openCart}
@@ -308,6 +306,8 @@ export function SiteHeader({
                 aria-hidden="true"
               />
             </button>
+
+            <AccountChip variant="compact" />
 
             <button
               type="button"
