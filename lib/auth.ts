@@ -2,7 +2,7 @@ import { Pool } from "pg";
 import { betterAuth } from "better-auth";
 import { bearer, jwt, phoneNumber, username } from "better-auth/plugins";
 import { isE164IndianPhone } from "./phone-utils.ts";
-import { sendSms } from "./sms.ts";
+import { sendLoginCode } from "./textbee.ts";
 
 const databaseUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
 if (!databaseUrl) {
@@ -54,8 +54,9 @@ export const authOptions = {
       allowedAttempts: 5,
       requireVerification: true,
       phoneNumberValidator: (value) => isE164IndianPhone(value),
+      // TextBee sends the code that Better Auth generated and stores.
       sendOTP: async ({ phoneNumber: phone, code }) => {
-        await sendSms(phone, code);
+        await sendLoginCode(phone, code);
       },
     }),
     bearer(),

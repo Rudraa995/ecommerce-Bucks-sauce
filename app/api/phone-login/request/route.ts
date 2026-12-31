@@ -5,8 +5,8 @@ import {
   PHONE_MAX_RESENDS,
   PHONE_OTP_TTL_SECONDS,
   PHONE_RESEND_COOLDOWN_SECONDS,
-  createPhoneChallenge,
-  deletePhoneChallenge,
+  createLoginChallenge,
+  deleteLoginChallenge,
   verifyPhoneCredentials,
 } from "@/lib/phone-auth";
 
@@ -18,11 +18,23 @@ type RequestCodeBody = {
   password?: unknown;
 };
 
+function noStoreJson(body: Record<string, unknown>, status = 200) {
+  return NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
 function invalidCredentials() {
-  return NextResponse.json(
+  return noStoreJson(
     { error: "Invalid phone number or password", code: "INVALID_CREDENTIALS" },
-    { status: 401, headers: { "Cache-Control": "no-store" } },
+    401,
   );
+}
+
+function safeError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.replace(/\b\d{6}\b/g, "[redacted]");
 }
 
 export async function POST(request: Request) {
@@ -43,9 +55,12 @@ export async function POST(request: Request) {
   try {
     user = await verifyPhoneCredentials(phone, password);
   } catch {
-    return NextResponse.json(
-      { error: "Could not send a verification code right now. Please try again." },
-      { status: 500, headers: { "Cache-Control": "no-store" } },
+    return noStoreJson(
+      {
+        error: "Could not send a verification code right now. Please try again.",
+        code: "SEND_FAILED",
+      },
+      500,
     );
   }
 
@@ -54,13 +69,16 @@ export async function POST(request: Request) {
   let challengeToken: string;
   let challengeId: string;
   try {
-    const created = await createPhoneChallenge(user.id, phone);
+    const created = await createLoginChallenge(user.id, "phone", phone);
     challengeToken = created.token;
     challengeId = created.challenge.id;
   } catch {
-    return NextResponse.json(
-      { error: "Could not start verification right now. Please try again." },
-      { status: 500, headers: { "Cache-Control": "no-store" } },
+    return noStoreJson(
+      {
+        error: "Could not start verification right now. Please try again.",
+        code: "SEND_FAILED",
+      },
+      500,
     );
   }
 
@@ -70,22 +88,21 @@ export async function POST(request: Request) {
       headers: request.headers,
     });
   } catch (error) {
-    await deletePhoneChallenge(challengeId).catch(() => undefined);
-    const message = error instanceof Error ? error.message : String(error);
-    console.error("Failed to send phone login code:", message);
-    return NextResponse.json(
-      { error: "Could not send a verification code right now. Please try again." },
-      { status: 500, headers: { "Cache-Control": "no-store" } },
+    await deleteLoginChallenge(challengeId).catch(() => undefined);
+    console.error("Failed to send phone login code:", safeError(error));
+    return noStoreJson(
+      {
+        error: "Could not send verification code. Please try again.",
+        code: "SEND_FAILED",
+      },
+      502,
     );
   }
 
-  return NextResponse.json(
-    {
-      challengeToken,
-      expiresInSeconds: PHONE_OTP_TTL_SECONDS,
-      resendAfterSeconds: PHONE_RESEND_COOLDOWN_SECONDS,
-      resendRemaining: PHONE_MAX_RESENDS,
-    },
-    { headers: { "Cache-Control": "no-store" } },
-  );
+  return noStoreJson({
+    challengeToken,
+    expiresInSeconds: PHONE_OTP_TTL_SECONDS,
+    resendAfterSeconds: PHONE_RESEND_COOLDOWN_SECONDS,
+    resendRemaining: PHONE_MAX_RESENDS,
+  });
 }

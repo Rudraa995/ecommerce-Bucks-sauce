@@ -4,10 +4,10 @@ import {
   PHONE_MAX_SENDS,
   PHONE_OTP_TTL_SECONDS,
   PHONE_RESEND_COOLDOWN_SECONDS,
-  deletePhoneChallenge,
-  getPhoneChallenge,
-  markPhoneChallengeResent,
-  restorePhoneChallengeAfterFailedSend,
+  deleteLoginChallenge,
+  getLoginChallenge,
+  markLoginChallengeResent,
+  restoreLoginChallengeAfterFailedSend,
 } from "@/lib/phone-auth";
 
 export const runtime = "nodejs";
@@ -34,6 +34,11 @@ function expiredResponse() {
   );
 }
 
+function safeError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.replace(/\b\d{6}\b/g, "[redacted]");
+}
+
 export async function POST(request: Request) {
   let body: ResendBody;
   try {
@@ -45,9 +50,9 @@ export async function POST(request: Request) {
   const token = typeof body.challengeToken === "string" ? body.challengeToken : "";
   if (!token) return expiredResponse();
 
-  const challenge = await getPhoneChallenge(token);
+  const challenge = await getLoginChallenge(token);
   if (!challenge || challenge.expiresAt.getTime() <= Date.now()) {
-    if (challenge) await deletePhoneChallenge(challenge.id).catch(() => undefined);
+    if (challenge) await deleteLoginChallenge(challenge.id).catch(() => undefined);
     return expiredResponse();
   }
 
@@ -61,9 +66,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const updated = await markPhoneChallengeResent(challenge.id);
+  const updated = await markLoginChallengeResent(challenge.id);
   if (!updated) {
-    const latest = await getPhoneChallenge(token);
+    const latest = await getLoginChallenge(token);
     if (!latest || latest.expiresAt.getTime() <= Date.now()) return expiredResponse();
     if (latest.sendCount >= PHONE_MAX_SENDS) {
       return noStoreJson(
@@ -100,23 +105,23 @@ export async function POST(request: Request) {
 
   try {
     await auth.api.sendPhoneNumberOTP({
-      body: { phoneNumber: updated.phoneNumber },
+      body: { phoneNumber: updated.identifier },
       headers: request.headers,
     });
   } catch (error) {
-    await restorePhoneChallengeAfterFailedSend(
+    await restoreLoginChallengeAfterFailedSend(
       challenge.id,
       challenge.sendCount,
       challenge.lastSentAt,
+      challenge.attemptCount,
     ).catch(() => undefined);
-    const message = error instanceof Error ? error.message : String(error);
-    console.error("Failed to resend phone login code:", message);
+    console.error("Failed to resend phone login code:", safeError(error));
     return noStoreJson(
       {
-        error: "Could not resend a verification code right now. Please try again.",
+        error: "Could not resend verification code. Please try again.",
         code: "RESEND_FAILED",
       },
-      500,
+      502,
     );
   }
 

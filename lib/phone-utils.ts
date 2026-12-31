@@ -38,3 +38,12 @@ export function normalizePhoneNumber(value: string): string | null {
 export function parsePhoneLoginIdentifier(value: string): string | null {
   return normalizePhoneNumber(value);
 }
+
+/**
+ * Detect whether a login identifier is an email address. Returns the trimmed,
+ * lower-cased value, or null for phone/username input.
+ */
+export function parseEmailLoginIdentifier(value: string): string | null {
+  const email = value.trim().toLowerCase();
+  return email.includes("@") ? email : null;
+}

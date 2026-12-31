@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import {
-  deletePhoneChallenge,
+  PHONE_OTP_TTL_SECONDS,
+  deleteLoginChallenge,
   findUserById,
-  getPhoneChallenge,
+  getLoginChallenge,
   readApiError,
+  releaseLoginAttempt,
+  reserveLoginAttempt,
   verifyUserPassword,
+  type LoginUser,
 } from "@/lib/phone-auth";
 
 export const runtime = "nodejs";
@@ -34,6 +38,30 @@ function expiredChallengeResponse() {
   );
 }
 
+function userResponseBody(user: {
+  id: string;
+  email: string;
+  name: string;
+  username?: unknown;
+  displayUsername?: unknown;
+}) {
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      username: typeof user.username === "string" ? user.username : null,
+      displayUsername:
+        typeof user.displayUsername === "string" ? user.displayUsername : null,
+    },
+  };
+}
+
+function safeError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.replace(/\b\d{6}\b/g, "[redacted]");
+}
+
 export async function POST(request: Request) {
   let body: VerifyBody;
   try {
@@ -53,38 +81,58 @@ export async function POST(request: Request) {
       400,
     );
   }
-  if (!password) {
-    return noStoreJson(
-      { error: "Invalid phone number or password", code: "INVALID_CREDENTIALS" },
+
+  const challenge = await getLoginChallenge(token);
+  if (!challenge || challenge.expiresAt.getTime() <= Date.now()) {
+    if (challenge) await deleteLoginChallenge(challenge.id).catch(() => undefined);
+    return expiredChallengeResponse();
+  }
+
+  const invalidCredentials = () =>
+    noStoreJson(
+      {
+        error: "Invalid phone number or password",
+        code: "INVALID_CREDENTIALS",
+      },
       401,
+    );
+
+  if (!password) return invalidCredentials();
+
+  const user: LoginUser | null = await findUserById(challenge.userId);
+  if (!user || user.phoneNumber !== challenge.identifier) {
+    await deleteLoginChallenge(challenge.id).catch(() => undefined);
+    return expiredChallengeResponse();
+  }
+
+  const passwordMatches = await verifyUserPassword(user.id, password);
+  if (!passwordMatches) return invalidCredentials();
+
+  if (challenge.lastSentAt.getTime() + PHONE_OTP_TTL_SECONDS * 1000 <= Date.now()) {
+    return noStoreJson(
+      {
+        error: "Verification code expired. Request a new code.",
+        code: "OTP_EXPIRED",
+      },
+      400,
     );
   }
 
-  const challenge = await getPhoneChallenge(token);
-  if (!challenge || challenge.expiresAt.getTime() <= Date.now()) {
-    if (challenge) await deletePhoneChallenge(challenge.id).catch(() => undefined);
-    return expiredChallengeResponse();
-  }
-
-  const user = await findUserById(challenge.userId);
-  if (!user || user.phoneNumber !== challenge.phoneNumber) {
-    return expiredChallengeResponse();
-  }
-
-  // Re-check the password before consuming the one-time code. A session is
-  // never created from the code alone.
-  const passwordMatches = await verifyUserPassword(user.id, password);
-  if (!passwordMatches) {
+  const attemptCount = await reserveLoginAttempt(challenge.id);
+  if (attemptCount === null) {
     return noStoreJson(
-      { error: "Invalid phone number or password", code: "INVALID_CREDENTIALS" },
-      401,
+      {
+        error: "Too many incorrect attempts. Request a new code.",
+        code: "TOO_MANY_ATTEMPTS",
+      },
+      403,
     );
   }
 
   try {
     await auth.api.verifyPhoneNumber({
       body: {
-        phoneNumber: challenge.phoneNumber,
+        phoneNumber: challenge.identifier,
         code,
         disableSession: true,
       },
@@ -93,18 +141,19 @@ export async function POST(request: Request) {
   } catch (error) {
     const apiError = readApiError(error);
     const codeValue = apiError.code ?? "";
+
+    if (codeValue === "INVALID_OTP") {
+      return noStoreJson(
+        { error: "Incorrect verification code.", code: "INVALID_OTP" },
+        400,
+      );
+    }
     if (codeValue === "OTP_EXPIRED" || codeValue === "OTP_NOT_FOUND") {
       return noStoreJson(
         {
           error: "Verification code expired. Request a new code.",
           code: "OTP_EXPIRED",
         },
-        400,
-      );
-    }
-    if (codeValue === "INVALID_OTP") {
-      return noStoreJson(
-        { error: "Incorrect verification code.", code: "INVALID_OTP" },
         400,
       );
     }
@@ -117,17 +166,21 @@ export async function POST(request: Request) {
         403,
       );
     }
-    console.error("Phone verification failed:", apiError.message ?? codeValue);
+
+    await releaseLoginAttempt(challenge.id, attemptCount).catch(() => undefined);
+    console.error("Phone verification failed:", safeError(apiError.message ?? codeValue));
     return noStoreJson(
       { error: "Could not verify that code. Please try again.", code: "VERIFY_FAILED" },
       500,
     );
   }
 
+  await deleteLoginChallenge(challenge.id).catch(() => undefined);
+
   try {
     const signIn = await auth.api.signInPhoneNumber({
       body: {
-        phoneNumber: challenge.phoneNumber,
+        phoneNumber: challenge.identifier,
         password,
         rememberMe: true,
       },
@@ -135,29 +188,9 @@ export async function POST(request: Request) {
       returnHeaders: true,
     });
 
-    await deletePhoneChallenge(challenge.id).catch(() => undefined);
-
-    const signedInUser = signIn.response.user;
-    const response = NextResponse.json(
-      {
-        user: {
-          id: signedInUser.id,
-          email: signedInUser.email,
-          name: signedInUser.name,
-          username:
-            "username" in signedInUser && typeof signedInUser.username === "string"
-              ? signedInUser.username
-              : null,
-          displayUsername:
-            "displayUsername" in signedInUser &&
-            typeof signedInUser.displayUsername === "string"
-              ? signedInUser.displayUsername
-              : null,
-        },
-      },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-
+    const response = NextResponse.json(userResponseBody(signIn.response.user), {
+      headers: { "Cache-Control": "no-store" },
+    });
     const setCookies =
       typeof signIn.headers.getSetCookie === "function"
         ? signIn.headers.getSetCookie()
@@ -168,7 +201,7 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     const apiError = readApiError(error);
-    console.error("Failed to create phone login session:", apiError.message ?? apiError.code);
+    console.error("Failed to create phone login session:", safeError(apiError.message ?? apiError.code));
     return noStoreJson(
       { error: "Could not sign you in right now. Please try again.", code: "SESSION_FAILED" },
       500,

@@ -1,5 +1,5 @@
 // Creates/updates the Better Auth Postgres tables (including the phoneNumber
-// plugin fields) and the phone login challenge table.
+// plugin fields) and the generalized login challenge table (phone + email).
 // Run with: npm run auth:migrate
 import { existsSync } from "node:fs";
 
@@ -15,19 +15,36 @@ const migrations = await getMigrations(authOptions);
 await migrations.runMigrations();
 
 await authDatabase.query(`
-  CREATE TABLE IF NOT EXISTS phone_login_challenge (
+  CREATE TABLE IF NOT EXISTS login_challenge (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
-    phone_number TEXT NOT NULL,
+    channel TEXT NOT NULL CHECK (channel IN ('phone', 'email')),
+    identifier TEXT NOT NULL,
     expires_at TIMESTAMPTZ NOT NULL,
     last_sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     send_count INTEGER NOT NULL DEFAULT 1,
+    attempt_count INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
-  CREATE INDEX IF NOT EXISTS phone_login_challenge_user_idx
-    ON phone_login_challenge (user_id);
-  CREATE INDEX IF NOT EXISTS phone_login_challenge_expires_idx
-    ON phone_login_challenge (expires_at);
+  CREATE INDEX IF NOT EXISTS login_challenge_user_idx
+    ON login_challenge (user_id);
+  CREATE INDEX IF NOT EXISTS login_challenge_expires_idx
+    ON login_challenge (expires_at);
+
+  DO $$
+  BEGIN
+    IF EXISTS (
+      SELECT 1 FROM information_schema.tables
+      WHERE table_schema = 'public' AND table_name = 'phone_login_challenge'
+    ) THEN
+      INSERT INTO login_challenge
+        (id, user_id, channel, identifier, expires_at, last_sent_at, send_count, attempt_count, created_at)
+      SELECT id, user_id, 'phone', phone_number, expires_at, last_sent_at, send_count, 0, created_at
+      FROM phone_login_challenge
+      ON CONFLICT (id) DO NOTHING;
+      DROP TABLE phone_login_challenge;
+    END IF;
+  END $$;
 `);
 
 const { rows } = await authDatabase.query(

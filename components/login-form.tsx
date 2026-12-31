@@ -6,7 +6,10 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
 import { authClient } from "@/lib/auth-client";
-import { parsePhoneLoginIdentifier } from "@/lib/phone-utils";
+import {
+  parseEmailLoginIdentifier,
+  parsePhoneLoginIdentifier,
+} from "@/lib/phone-utils";
 
 type LoginFormProps = {
   nextPath: string;
@@ -54,6 +57,9 @@ export function LoginForm({
 
   const phoneNumber = parsePhoneLoginIdentifier(identifier);
   const isPhone = phoneNumber !== null;
+  const emailAddress = isPhone ? null : parseEmailLoginIdentifier(identifier);
+  const isEmail = emailAddress !== null;
+  const needsVerificationCode = isPhone;
   const verificationActive = challengeToken !== null;
   const otpComplete = otp.every((digit) => /^\d$/.test(digit));
 
@@ -328,9 +334,7 @@ export function LoginForm({
           | null;
 
         if (!response.ok) {
-          setError(
-            data?.error || "Invalid phone number or password",
-          );
+          setError(data?.error || "Invalid phone number or password");
           return;
         }
         if (typeof data?.challengeToken !== "string") {
@@ -351,10 +355,9 @@ export function LoginForm({
         return;
       }
 
-      const isEmail = login.includes("@");
       const result = isEmail
         ? await authClient.signIn.email({
-            email: login,
+            email: emailAddress ?? login,
             password,
             rememberMe: true,
           })
@@ -478,10 +481,10 @@ export function LoginForm({
             <LoaderCircle className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
           )}
           {submitting
-            ? isPhone
+            ? needsVerificationCode
               ? "Sending code..."
               : "Logging in..."
-            : isPhone
+            : needsVerificationCode
               ? "Send verification code"
               : "Login"}
         </button>
