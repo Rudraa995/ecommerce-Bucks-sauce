@@ -5,37 +5,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
-import { authClient } from "@/lib/auth-client";
+import { INDIAN_PHONE_PREFIX, normalizeSignupPhone } from "@/lib/phone-utils";
 
 const USERNAME_PATTERN = /^[A-Za-z0-9._]+$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type FieldErrors = {
   username?: string;
+  phone?: string;
   email?: string;
   password?: string;
 };
 
-function signupErrorMessage(message?: string, code?: string): string {
-  const key = `${code ?? ""} ${message ?? ""}`.toLowerCase();
-  if (key.includes("username") && (key.includes("taken") || key.includes("exist"))) {
-    return "That username is already taken. Try another one.";
-  }
-  if (key.includes("already") || key.includes("exist")) {
-    return "An account with this email already exists. Try logging in.";
-  }
-  if (key.includes("password")) {
-    return "Password must be at least 8 characters.";
-  }
-  if (key.includes("username")) {
-    return "Username must be 3-30 characters using letters, numbers, dots, or underscores.";
-  }
-  return message || "Could not create your account right now. Please try again.";
-}
-
 export function SignupForm() {
   const router = useRouter();
   const [username, setUsername] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -55,12 +40,17 @@ export function SignupForm() {
     const next: FieldErrors = {};
     const name = username.trim();
     const mail = email.trim();
+    const phoneDigits = normalizeSignupPhone(phone);
 
     if (!name) next.username = "Enter a username.";
     else if (name.length < 3 || name.length > 30) {
       next.username = "Username must be 3-30 characters.";
     } else if (!USERNAME_PATTERN.test(name)) {
       next.username = "Use only letters, numbers, dots, or underscores.";
+    }
+
+    if (!phoneDigits) {
+      next.phone = "Enter your 10-digit phone number.";
     }
 
     if (!mail) next.email = "Enter your email address.";
@@ -82,19 +72,43 @@ export function SignupForm() {
 
     const display = username.trim();
     const mail = email.trim();
+    const phoneDigits = normalizeSignupPhone(phone);
+    if (!phoneDigits) return;
 
     setSubmitting(true);
     try {
-      const result = await authClient.signUp.email({
-        email: mail,
-        password,
-        name: display,
-        username: display,
-        displayUsername: display,
+      const response = await fetch("/api/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: display,
+          phone: phoneDigits,
+          email: mail,
+          password,
+        }),
       });
+      const data = (await response.json().catch(() => null)) as
+        | {
+            error?: string;
+            field?: keyof FieldErrors;
+            user?: { id?: string };
+          }
+        | null;
 
-      if (result.error) {
-        setFormError(signupErrorMessage(result.error.message, result.error.code));
+      if (!response.ok || !data?.user?.id) {
+        const message =
+          data?.error || "Could not create your account right now. Please try again.";
+        const field = data?.field;
+        if (
+          field === "username" ||
+          field === "phone" ||
+          field === "email" ||
+          field === "password"
+        ) {
+          setErrors((current) => ({ ...current, [field]: message }));
+        } else {
+          setFormError(message);
+        }
         return;
       }
 
@@ -173,6 +187,46 @@ export function SignupForm() {
           {errors.username && (
             <p id="signup-username-error" className="mt-2 text-[13px] text-[#ffb4ab]">
               {errors.username}
+            </p>
+          )}
+
+          <label
+            htmlFor="signup-phone"
+            className="mt-5 text-[13px] font-medium uppercase tracking-[0.12em] text-[#F5E4C7]/80"
+          >
+            Phone number
+          </label>
+          <div
+            className={`mt-2 flex h-[60px] w-full items-stretch overflow-hidden rounded-[10px] border bg-transparent transition-colors ${
+              errors.phone
+                ? "border-[#B3261E] focus-within:border-[#B3261E]"
+                : "border-[#403932] hover:border-[#5b5148] focus-within:border-[#F5E4C7]"
+            }`}
+          >
+            <span className="flex select-none items-center border-r border-[#403932] px-4 text-[18px] leading-none text-[#F5E4C7]">
+              {INDIAN_PHONE_PREFIX}
+            </span>
+            <input
+              id="signup-phone"
+              name="phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="10-digit number"
+              value={phone}
+              onChange={(event) =>
+                setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))
+              }
+              disabled={submitting}
+              style={{ fontFamily: "inherit" }}
+              className="h-full min-w-0 flex-1 bg-transparent px-4 text-[18px] leading-none text-white outline-none placeholder:text-[#adacaa] disabled:cursor-not-allowed disabled:opacity-70"
+              aria-invalid={Boolean(errors.phone) || undefined}
+              aria-describedby={errors.phone ? "signup-phone-error" : undefined}
+            />
+          </div>
+          {errors.phone && (
+            <p id="signup-phone-error" className="mt-2 text-[13px] text-[#ffb4ab]">
+              {errors.phone}
             </p>
           )}
 

@@ -227,6 +227,10 @@ node_modules/
 out/
 *.tsbuildinfo
 
+# Local environment overrides (SMS provider keys, etc.)
+.env.local
+.env*.local
+
 # Authentication database + local scratch
 data/
 *.db
