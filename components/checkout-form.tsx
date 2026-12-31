@@ -1,18 +1,22 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ChevronDown,
   CircleHelp,
   Lock,
   Search,
+  X,
 } from "lucide-react";
-import { useAuth, useRequireAuth } from "@/components/auth-provider";
+import { useRequireAuth } from "@/components/auth-provider";
 import { useCart } from "@/components/cart-provider";
 import { CheckoutLogo } from "@/components/checkout-logo";
+import { TermsPoliciesDialog } from "@/components/terms-policies-dialog";
 import { cn } from "@/lib/utils";
 
-type PaymentMethod = "card" | "shop-pay" | "apple-pay" | "paypal";
+const COUNTRIES = ["United States", "Canada", "India"];
+
+type PaymentMethod = "card" | "upi";
 
 const US_STATES = [
   "Alabama",
@@ -67,61 +71,6 @@ const US_STATES = [
   "Wyoming",
 ];
 
-const expressButtonClass =
-  "inline-flex h-[54px] items-center justify-center rounded-[10px] transition-[filter,transform] duration-150 hover:brightness-105 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7] motion-reduce:transition-none sm:h-[60px]";
-
-function ShopPayMark({ onPurple = false }: { onPurple?: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "inline-flex items-center leading-none",
-        onPurple ? "text-white" : "text-[#b3a1ff]",
-      )}
-    >
-      <span
-        className={cn(
-          "font-bold lowercase tracking-[-0.04em]",
-          onPurple ? "text-[18px] sm:text-[26px]" : "text-[17px]",
-        )}
-        style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
-      >
-        shop
-      </span>
-      <span
-        className={cn(
-          "ml-1 rounded-[4px] font-bold lowercase leading-none",
-          onPurple
-            ? "bg-white px-1.5 py-1 text-[11px] text-[#5A31F4] sm:px-2 sm:py-1.5 sm:text-[15px]"
-            : "bg-[#6f52f5] px-1.5 py-0.5 text-[11px] text-white",
-        )}
-      >
-        Pay
-      </span>
-    </span>
-  );
-}
-
-function PayPalWordmark({ onYellow = false }: { onYellow?: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "font-bold italic leading-none tracking-[-0.04em]",
-        onYellow ? "text-[19px] sm:text-[27px]" : "text-[18px]",
-      )}
-      style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
-    >
-      <span className={onYellow ? "text-[#003087]" : "text-[#F5E4C7]"}>
-        Pay
-      </span>
-      <span className={onYellow ? "text-[#009CDE]" : "text-[#F5E4C7]"}>
-        Pal
-      </span>
-    </span>
-  );
-}
-
 function GooglePayMark() {
   return (
     <span className="inline-flex items-center gap-1 leading-none" aria-hidden="true">
@@ -153,17 +102,30 @@ function GooglePayMark() {
   );
 }
 
-function ApplePayBadge() {
+function PhonePeMark() {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-[26px] items-center gap-1 rounded-[5px] bg-white px-2 text-[#100B06]"
+      className="inline-flex items-center leading-none text-white"
+      style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
     >
-      <svg viewBox="0 0 24 24" className="h-[14px] w-[14px] fill-current">
-        <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
-      </svg>
-      <span className="text-[14px] font-semibold leading-none tracking-[-0.02em]">
+      <span className="text-[15px] font-bold tracking-[-0.02em]">PhonePe</span>
+    </span>
+  );
+}
+
+function PaytmMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex items-center leading-none"
+      style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
+    >
+      <span className="text-[17px] font-bold tracking-[-0.03em] text-[#00BAF2]">
         Pay
+      </span>
+      <span className="text-[17px] font-bold tracking-[-0.03em] text-[#002970]">
+        tm
       </span>
     </span>
   );
@@ -216,84 +178,23 @@ function MoreCardsMark() {
   );
 }
 
-type PaymentOptionProps = {
-  value: PaymentMethod;
-  selected: boolean;
-  onSelect: (value: PaymentMethod) => void;
-  label: string;
-  subtitle?: string;
-  trailing: ReactNode;
-  divided: boolean;
-};
-
-function PaymentOption({
-  value,
-  selected,
-  onSelect,
-  label,
-  subtitle,
-  trailing,
-  divided,
-}: PaymentOptionProps) {
-  return (
-    <div
-      className={cn(
-        "relative",
-        selected
-          ? "z-10 -m-px rounded-[10px] border border-[#F5E4C7] bg-[#100B06]"
-          : divided && "border-t border-[#403932]",
-      )}
-    >
-      <label className="flex min-h-[64px] cursor-pointer items-center gap-3 px-4 py-3">
-        <input
-          type="radio"
-          name="payment-method"
-          value={value}
-          checked={selected}
-          onChange={() => onSelect(value)}
-          className="checkout-radio"
-        />
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="checkout-strong text-[18px] leading-[1.2] text-white">
-            {label}
-          </span>
-          {subtitle && (
-            <span className="text-[15px] leading-[1.3] text-[#adacaa] sm:text-[16px]">
-              · {subtitle}
-            </span>
-          )}
-        </span>
-        <span className="ml-auto flex shrink-0 items-center">{trailing}</span>
-      </label>
-    </div>
-  );
-}
-
 export function CheckoutForm() {
   const requireAuth = useRequireAuth();
-  const { user } = useAuth();
   const { items: cartItems } = useCart();
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
   const [stateValue, setStateValue] = useState("");
-  const [saveInfoVisible, setSaveInfoVisible] = useState(true);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
+  const [upiPopupOpen, setUpiPopupOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [orderNotice, setOrderNotice] = useState<string | null>(null);
 
-  const showExpressNotice = (message: string) => {
-    setNotice(message);
-  };
-
-  const handleExpressClick = async (message: string) => {
-    if (!(await requireAuth())) return;
-    showExpressNotice(message);
-  };
-
-  const handleSignInClick = async () => {
-    if (!(await requireAuth())) return;
-    showExpressNotice(
-      user?.email ? `Signed in as ${user.email}.` : "You're signed in.",
-    );
-  };
+  useEffect(() => {
+    if (!upiPopupOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setUpiPopupOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [upiPopupOpen]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -334,118 +235,14 @@ export function CheckoutForm() {
         <CheckoutLogo imageClassName="h-[192px]" />
       </div>
 
-      <div className="mt-7 text-center text-[18px] leading-none text-[#adacaa] lg:mt-[32px]">
-        Express checkout
-      </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2.5 sm:gap-3 lg:mt-[18px]">
-        <button
-          type="button"
-          onClick={() =>
-            handleExpressClick(
-              "Express checkout isn't available yet. Please use the form below.",
-            )
-          }
-          aria-label="Express checkout with Shop Pay"
-          className={cn(expressButtonClass, "bg-[#5A31F4] px-2")}
-        >
-          <ShopPayMark onPurple />
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            handleExpressClick(
-              "Express checkout isn't available yet. Please use the form below.",
-            )
-          }
-          aria-label="Express checkout with PayPal"
-          className={cn(expressButtonClass, "bg-[#FFC439] px-2")}
-        >
-          <PayPalWordmark onYellow />
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            handleExpressClick(
-              "Express checkout isn't available yet. Please use the form below.",
-            )
-          }
-          aria-label="Express checkout with Google Pay"
-          className={cn(expressButtonClass, "bg-white px-2")}
-        >
-          <GooglePayMark />
-        </button>
-      </div>
-      {notice && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="mt-2 text-center text-[13px] leading-[1.35] text-[#adacaa]"
-        >
-          {notice}
-        </p>
-      )}
-
-      <div className="mt-7 flex items-center gap-4 text-[16px] leading-none text-[#adacaa]">
-        <span aria-hidden="true" className="h-px flex-1 bg-[#403932]" />
-        <span>OR</span>
-        <span aria-hidden="true" className="h-px flex-1 bg-[#403932]" />
-      </div>
-
-      {/* Contact */}
-      <section aria-labelledby="checkout-contact-heading" className="mt-8">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2
-            id="checkout-contact-heading"
-            className="checkout-heading text-[24px] leading-[1.25] text-white"
-          >
-            Contact
-          </h2>
-          <button
-            type="button"
-            onClick={handleSignInClick}
-            className="rounded-[4px] text-[18px] leading-[1.25] text-[#F5E4C7] transition-colors hover:text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F5E4C7]"
-          >
-            Sign in
-          </button>
-        </div>
-
-        <div className="relative mt-4">
-          <label htmlFor="checkout-email" className="sr-only">
-            Email or mobile phone number
-          </label>
-          <input
-            id="checkout-email"
-            name="email"
-            type="text"
-            inputMode="email"
-            autoComplete="email"
-            required
-            placeholder="Email or mobile phone number"
-            className="checkout-input checkout-input--icon"
-          />
-          <CircleHelp
-            aria-hidden="true"
-            strokeWidth={1.7}
-            className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#adacaa]"
-          />
-        </div>
-
-        <label className="mt-[22px] inline-flex w-fit cursor-pointer items-center gap-3">
-          <input type="checkbox" name="news-email" className="checkout-checkbox" />
-          <span className="text-[18px] leading-[1.3] text-white">
-            Email me with news and offers
-          </span>
-        </label>
-      </section>
-
-      {/* Delivery */}
+      {/* Delivery address */}
       <section aria-labelledby="checkout-delivery-heading" className="mt-[34px]">
         <h2
           id="checkout-delivery-heading"
           className="checkout-heading text-[24px] leading-[1.25] text-white"
         >
-          Delivery
+          Delivery address
         </h2>
 
         <div className="mt-4 flex flex-col gap-[13px]">
@@ -460,11 +257,15 @@ export function CheckoutForm() {
               id="checkout-country"
               name="country"
               defaultValue="United States"
+              required
               autoComplete="country-name"
               className="checkout-input checkout-input--select checkout-input--country"
             >
-              <option value="United States">United States</option>
-              <option value="Canada">Canada</option>
+              {COUNTRIES.map((country) => (
+                <option key={country} value={country}>
+                  {country}
+                </option>
+              ))}
             </select>
             <ChevronDown
               aria-hidden="true"
@@ -476,14 +277,15 @@ export function CheckoutForm() {
           <div className="grid grid-cols-2 gap-[13px]">
             <div>
               <label htmlFor="checkout-first-name" className="sr-only">
-                First name (optional)
+                First name
               </label>
               <input
                 id="checkout-first-name"
                 name="firstName"
                 type="text"
                 autoComplete="given-name"
-                placeholder="First name (optional)"
+                required
+                placeholder="First name"
                 className="checkout-input"
               />
             </div>
@@ -525,14 +327,15 @@ export function CheckoutForm() {
 
           <div>
             <label htmlFor="checkout-apartment" className="sr-only">
-              Apartment, suite, etc. (optional)
+              Apartment, suite, etc.
             </label>
             <input
               id="checkout-apartment"
               name="apartment"
               type="text"
               autoComplete="address-line2"
-              placeholder="Apartment, suite, etc. (optional)"
+              required
+              placeholder="Apartment, suite, etc."
               className="checkout-input"
             />
           </div>
@@ -598,35 +401,15 @@ export function CheckoutForm() {
             </div>
           </div>
         </div>
-
-        <label className="mt-[22px] inline-flex w-fit cursor-pointer items-center gap-3">
-          <input type="checkbox" name="news-text" className="checkout-checkbox" />
-          <span className="text-[18px] leading-[1.3] text-white">
-            Text me with news and offers
-          </span>
-        </label>
       </section>
 
-      {/* Shipping method */}
-      <section aria-labelledby="checkout-shipping-heading" className="mt-8">
-        <h2
-          id="checkout-shipping-heading"
-          className="checkout-heading text-[20px] leading-[1.25] text-white"
-        >
-          Shipping method
-        </h2>
-        <div className="mt-5 flex min-h-[64px] items-center justify-center rounded-[10px] bg-[#251D13] px-4 py-4 text-center text-[16px] leading-[1.35] text-[#adacaa]">
-          Enter your shipping address to view available shipping methods.
-        </div>
-      </section>
-
-      {/* Payment */}
+      {/* Payment methods */}
       <section aria-labelledby="checkout-payment-heading" className="mt-10">
         <h2
           id="checkout-payment-heading"
           className="checkout-heading text-[24px] leading-[1.25] text-white"
         >
-          Payment
+          Payment methods
         </h2>
         <p className="mt-1.5 text-[16px] leading-[1.4] text-[#adacaa]">
           All transactions are secure and encrypted.
@@ -636,35 +419,79 @@ export function CheckoutForm() {
           <div
             className={cn(
               "relative",
-              paymentMethod === "card" &&
+              paymentMethod === "upi" &&
                 "z-10 -mx-px -mt-px rounded-t-[10px] border border-b-0 border-[#F5E4C7] bg-[#100B06]",
             )}
           >
-            <label className="flex min-h-[66px] cursor-pointer items-center gap-3 px-4 py-3">
+            <label className="flex min-h-[64px] cursor-pointer items-center gap-3 px-4 py-3">
               <input
                 type="radio"
                 name="payment-method"
-                value="card"
-                checked={paymentMethod === "card"}
-                onChange={() => setPaymentMethod("card")}
+                value="upi"
+                checked={paymentMethod === "upi"}
+                onChange={() => {
+                  setPaymentMethod("upi");
+                  setUpiPopupOpen(true);
+                }}
+                aria-haspopup="dialog"
+                aria-expanded={upiPopupOpen}
                 className="checkout-radio"
               />
               <span className="checkout-strong text-[18px] leading-[1.2] text-white">
-                Credit card
-              </span>
-              <span
-                aria-hidden="true"
-                className="ml-auto flex shrink-0 items-center gap-1.5"
-              >
-                <VisaMark />
-                <MastercardMark />
-                <AmexMark />
-                <MoreCardsMark />
+                Pay by any UPI app
               </span>
             </label>
           </div>
 
-          {paymentMethod === "card" && (
+          {paymentMethod === "upi" && (
+            <div className="px-[18px] pb-4 pt-3">
+              <button
+                type="button"
+                onClick={() => setUpiPopupOpen(true)}
+                aria-haspopup="dialog"
+                className="inline-flex h-[46px] items-center justify-center rounded-[10px] border border-[#403932] bg-[#1a140e] px-4 text-[16px] leading-none text-white transition-colors hover:border-[#F5E4C7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7] motion-reduce:transition-none"
+              >
+                Choose UPI app
+              </button>
+            </div>
+          )}
+
+          <div className="border-t border-[#403932]">
+            <div
+              className={cn(
+                "relative",
+                paymentMethod === "card" &&
+                  "z-10 -mx-px -mt-px rounded-t-[10px] border border-b-0 border-[#F5E4C7] bg-[#100B06]",
+              )}
+            >
+              <label className="flex min-h-[66px] cursor-pointer items-center gap-3 px-4 py-3">
+                <input
+                  type="radio"
+                  name="payment-method"
+                  value="card"
+                  checked={paymentMethod === "card"}
+                  onChange={() => {
+                    setPaymentMethod("card");
+                    setUpiPopupOpen(false);
+                  }}
+                  className="checkout-radio"
+                />
+                <span className="checkout-strong text-[18px] leading-[1.2] text-white">
+                  Credit card or debit card
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="ml-auto flex shrink-0 items-center gap-1.5"
+                >
+                  <VisaMark />
+                  <MastercardMark />
+                  <AmexMark />
+                  <MoreCardsMark />
+                </span>
+              </label>
+            </div>
+
+            {paymentMethod === "card" && (
             <div className="px-[18px] pb-5 pt-[18px]">
               <div className="flex flex-col gap-[13px]">
                 <div className="relative">
@@ -741,73 +568,80 @@ export function CheckoutForm() {
                   />
                 </div>
               </div>
-
-              <label className="mt-5 inline-flex w-fit cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  name="billing-same"
-                  defaultChecked
-                  className="checkout-checkbox"
-                />
-                <span className="text-[18px] leading-[1.3] text-white">
-                  Use shipping address as billing address
-                </span>
-              </label>
             </div>
-          )}
-
-          <div className="border-t border-[#403932]">
-            <PaymentOption
-              value="shop-pay"
-              selected={paymentMethod === "shop-pay"}
-              onSelect={setPaymentMethod}
-              label="Shop Pay"
-              subtitle="Pay in full or in installments"
-              trailing={<ShopPayMark />}
-              divided={false}
-            />
-            <PaymentOption
-              value="apple-pay"
-              selected={paymentMethod === "apple-pay"}
-              onSelect={setPaymentMethod}
-              label="Apple Pay"
-              trailing={<ApplePayBadge />}
-              divided
-            />
-            <PaymentOption
-              value="paypal"
-              selected={paymentMethod === "paypal"}
-              onSelect={setPaymentMethod}
-              label="PayPal"
-              trailing={<PayPalWordmark />}
-              divided
-            />
+            )}
           </div>
         </div>
-      </section>
 
-      {/* Save my information */}
-      {saveInfoVisible && (
-        <div className="mt-[70px] flex items-center justify-between gap-6">
-          <div className="min-w-0">
-            <p className="checkout-heading text-[18px] font-bold leading-[1.35] text-white">
-              Save my information for a faster checkout
-            </p>
-            <p className="mt-1 text-[14px] leading-[1.35] text-[#adacaa]">
-              By paying, you agree to create a Shop account subject to Shop&apos;s{" "}
-              <span className="underline underline-offset-2">Terms</span> and{" "}
-              <span className="underline underline-offset-2">Privacy Policy</span>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSaveInfoVisible(false)}
-            className="inline-flex h-[52px] shrink-0 items-center justify-center rounded-[10px] border border-[#403932] px-6 text-[16px] font-semibold text-white transition-colors hover:border-[#F5E4C7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7]"
+        {upiPopupOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-5 py-6"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setUpiPopupOpen(false);
+            }}
           >
-            Not now
-          </button>
-        </div>
-      )}
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="upi-popup-heading"
+              className="w-full max-w-[380px] rounded-[10px] border border-[#403932] bg-[#100B06] p-5 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3
+                    id="upi-popup-heading"
+                    className="checkout-heading text-[22px] leading-[1.25] text-white"
+                  >
+                    Pay by any UPI app
+                  </h3>
+                  <p className="mt-1 text-[15px] leading-[1.4] text-[#adacaa]">
+                    Choose a UPI app to continue.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setUpiPopupOpen(false)}
+                  aria-label="Close UPI options"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#403932] text-[#adacaa] transition-colors hover:border-[#F5E4C7] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7]"
+                >
+                  <X
+                    aria-hidden="true"
+                    strokeWidth={1.8}
+                    className="h-[18px] w-[18px]"
+                  />
+                </button>
+              </div>
+
+              <div className="mt-5 grid grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setUpiPopupOpen(false)}
+                  aria-label="Pay with Google Pay (GPay)"
+                  className="inline-flex h-[58px] items-center justify-center rounded-[10px] border border-[#403932] bg-white px-2 transition-[filter,transform] duration-150 hover:brightness-105 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7] motion-reduce:transition-none"
+                >
+                  <GooglePayMark />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUpiPopupOpen(false)}
+                  aria-label="Pay with PhonePe"
+                  className="inline-flex h-[58px] items-center justify-center rounded-[10px] border border-[#403932] bg-[#5F259F] px-2 transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7] motion-reduce:transition-none"
+                >
+                  <PhonePeMark />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUpiPopupOpen(false)}
+                  aria-label="Pay with Paytm"
+                  className="inline-flex h-[58px] items-center justify-center rounded-[10px] border border-[#403932] bg-white px-2 transition-[filter,transform] duration-150 hover:brightness-105 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7] motion-reduce:transition-none"
+                >
+                  <PaytmMark />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
 
       <button
         type="submit"
@@ -825,9 +659,16 @@ export function CheckoutForm() {
         </p>
       )}
 
-      <p className="mt-20 text-[16px] leading-[1.4] text-[#F5E4C7]">
+      <button
+        type="button"
+        onClick={() => setTermsOpen(true)}
+        aria-haspopup="dialog"
+        className="mt-20 text-[16px] leading-[1.4] text-[#F5E4C7] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7]"
+      >
         Terms and policies
-      </p>
+      </button>
+
+      {termsOpen && <TermsPoliciesDialog onClose={() => setTermsOpen(false)} />}
     </form>
   );
 }

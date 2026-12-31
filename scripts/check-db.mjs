@@ -11,14 +11,20 @@ const databaseUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
 const pool = new Pool({ connectionString: databaseUrl, ssl: { rejectUnauthorized: false } });
 
 const run = async () => {
-  const tables = await pool.query(
-    "SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name"
-  );
-  console.log('TABLES:', tables.rows.map((r) => r.table_name));
-  for (const t of tables.rows) {
-    const name = t.table_name;
-    const count = await pool.query(`SELECT COUNT(*)::int AS c FROM "${name}"`);
-    console.log(`${name}: ${count.rows[0].c} rows`);
+  const tables = ['user','account','session','jwks','verification','orders','order_items','cart_items'];
+  for (const t of tables) {
+    const exists = await pool.query(
+      "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name=$1)",
+      [t]
+    );
+    if (!exists.rows[0].exists) { console.log(`${t}: (missing)`); continue; }
+    const cols = await pool.query(
+      "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position",
+      [t]
+    );
+    const count = await pool.query(`SELECT COUNT(*)::int AS c FROM "${t}"`);
+    console.log(`${t} (${count.rows[0].c} rows):`);
+    for (const c of cols.rows) console.log(`   - ${c.column_name} (${c.data_type})`);
   }
   await pool.end();
 };

@@ -1,6 +1,8 @@
 import { Pool } from "pg";
 import { betterAuth } from "better-auth";
-import { bearer, jwt, username } from "better-auth/plugins";
+import { bearer, jwt, phoneNumber, username } from "better-auth/plugins";
+import { isE164IndianPhone } from "./phone-utils.ts";
+import { sendSms } from "./sms.ts";
 
 const databaseUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
 if (!databaseUrl) {
@@ -45,6 +47,16 @@ export const authOptions = {
     username({
       minUsernameLength: 3,
       maxUsernameLength: 30,
+    }),
+    phoneNumber({
+      otpLength: 6,
+      expiresIn: 45,
+      allowedAttempts: 5,
+      requireVerification: true,
+      phoneNumberValidator: (value) => isE164IndianPhone(value),
+      sendOTP: async ({ phoneNumber: phone, code }) => {
+        await sendSms(phone, code);
+      },
     }),
     bearer(),
     jwt({

@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const ordersRes = await authDatabase.query(
-    `SELECT id, status, total, created_at FROM orders WHERE user_id = $1 ORDER BY created_at DESC`,
+    `SELECT id, status, total, created_at, latitude, longitude FROM orders WHERE user_id = $1 ORDER BY created_at DESC`,
     [user.id],
   );
   const ids = ordersRes.rows.map((r) => r.id);
@@ -36,6 +36,8 @@ export async function GET(request: Request) {
     status: r.status,
     total: Number(r.total),
     createdAt: r.created_at,
+    latitude: r.latitude === null ? null : Number(r.latitude),
+    longitude: r.longitude === null ? null : Number(r.longitude),
     items: itemsByOrder[r.id] || [],
   }));
   return NextResponse.json({ orders });
@@ -56,13 +58,27 @@ export async function POST(request: Request) {
     (sum: number, it: any) => sum + Number(it.price) * Number(it.quantity),
     0,
   );
+  const latitude =
+    typeof body?.latitude === "number" &&
+    Number.isFinite(body.latitude) &&
+    body.latitude >= -90 &&
+    body.latitude <= 90
+      ? body.latitude
+      : null;
+  const longitude =
+    typeof body?.longitude === "number" &&
+    Number.isFinite(body.longitude) &&
+    body.longitude >= -180 &&
+    body.longitude <= 180
+      ? body.longitude
+      : null;
 
   const client = await authDatabase.connect();
   try {
     await client.query("BEGIN");
     await client.query(
-      `INSERT INTO orders (id, user_id, status, total) VALUES ($1, $2, $3, $4)`,
-      [orderId, user.id, "pending", total],
+      `INSERT INTO orders (id, user_id, status, total, latitude, longitude) VALUES ($1, $2, $3, $4, $5, $6)`,
+      [orderId, user.id, "pending", total, latitude, longitude],
     );
     for (const it of items) {
       await client.query(
