@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { bearer, jwt, phoneNumber, username } from "better-auth/plugins";
 import { isE164IndianPhone } from "./phone-utils.ts";
 import { sendLoginCode } from "./textbee.ts";
+import { sendLoginCodeEmail } from "./email.ts";
 
 const databaseUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
 if (!databaseUrl) {
@@ -54,9 +55,45 @@ export const authOptions = {
       allowedAttempts: 5,
       requireVerification: true,
       phoneNumberValidator: (value) => isE164IndianPhone(value),
-      // TextBee sends the code that Better Auth generated and stores.
+      // Send the one Better Auth-generated code to every available channel.
+      // Promise.allSettled keeps a single provider failure from hiding the other.
       sendOTP: async ({ phoneNumber: phone, code }) => {
-        await sendLoginCode(phone, code);
+        const ctx = await auth.$context;
+        const user = (await ctx.adapter.findOne({
+          model: "user",
+          where: [{ field: "phoneNumber", value: phone }],
+        })) as { email?: string } | null;
+        const email =
+          typeof user?.email === "string" ? user.email.trim() : "";
+        const sends: Promise<void>[] = [sendLoginCode(phone, code)];
+        const hasEmail =
+          Boolean(email) &&
+          !/^(?:.*@example\\.com|.*@localhost)$/i.test(email) &&
+          !/^temp/i.test(email);
+
+        if (hasEmail) {
+          sends.push(sendLoginCodeEmail(email, code));
+        }
+
+        const results = await Promise.allSettled(sends);
+        const failures = results.filter(
+          (result): result is PromiseRejectedResult =>
+            result.status === "rejected",
+        );
+
+        for (const failure of failures) {
+          const reason = failure.reason;
+          const message =
+            reason instanceof Error ? reason.message : String(reason);
+          console.error(
+            "Failed to send login code:",
+            message.replace(/\\b\\d{6}\\b/g, "[redacted]"),
+          );
+        }
+
+        if (failures.length === results.length) {
+          throw failures[0].reason;
+        }
       },
     }),
     bearer(),

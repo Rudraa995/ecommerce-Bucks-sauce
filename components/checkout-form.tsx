@@ -8,7 +8,8 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { useRequireAuth } from "@/components/auth-provider";
+import Image from "next/image";
+import { useAuth, useRequireAuth } from "@/components/auth-provider";
 import { useCart } from "@/components/cart-provider";
 import { CheckoutLogo } from "@/components/checkout-logo";
 import { TermsPoliciesDialog } from "@/components/terms-policies-dialog";
@@ -180,10 +181,12 @@ function MoreCardsMark() {
 
 export function CheckoutForm() {
   const requireAuth = useRequireAuth();
+  const { user } = useAuth();
   const { items: cartItems } = useCart();
   const [stateValue, setStateValue] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
   const [upiPopupOpen, setUpiPopupOpen] = useState(false);
+  const [qrPopupOpen, setQrPopupOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [orderNotice, setOrderNotice] = useState<string | null>(null);
 
@@ -195,6 +198,15 @@ export function CheckoutForm() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [upiPopupOpen]);
+
+  useEffect(() => {
+    if (!qrPopupOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setQrPopupOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [qrPopupOpen]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -303,6 +315,22 @@ export function CheckoutForm() {
                 className="checkout-input"
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="checkout-mobile-number" className="sr-only">
+              Mobile number
+            </label>
+            <input
+              id="checkout-mobile-number"
+              name="mobileNumber"
+              type="tel"
+              value={user?.phoneNumber ?? ""}
+              disabled
+              readOnly
+              placeholder="Mobile number"
+              className="checkout-input cursor-not-allowed opacity-70"
+            />
           </div>
 
           <div className="relative">
@@ -637,6 +665,68 @@ export function CheckoutForm() {
                 >
                   <PaytmMark />
                 </button>
+              </div>
+
+              <div className="mt-5 flex flex-col items-center gap-3">
+                <div className="w-full border-t border-[#403932] pt-4 text-center text-[13px] uppercase tracking-[0.12em] text-[#adacaa]">
+                  ---or---
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUpiPopupOpen(false);
+                    setQrPopupOpen(true);
+                  }}
+                  className="inline-flex h-11 w-full items-center justify-center rounded-[10px] border border-[#403932] px-4 text-[15px] font-medium text-[#F5E4C7] transition-colors hover:border-[#F5E4C7] hover:bg-[#F5E4C7]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7]"
+                >
+                  Scan QR code
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {qrPopupOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-5 py-6"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setQrPopupOpen(false);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="qr-popup-heading"
+              className="w-full max-w-[360px] rounded-[10px] border border-[#403932] bg-[#100B06] p-5 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <h3
+                  id="qr-popup-heading"
+                  className="checkout-heading text-[22px] leading-[1.25] text-white"
+                >
+                  Scan QR code
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setQrPopupOpen(false)}
+                  aria-label="Close QR code"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#403932] text-[#adacaa] transition-colors hover:border-[#F5E4C7] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7]"
+                >
+                  <X
+                    aria-hidden="true"
+                    strokeWidth={1.8}
+                    className="h-[18px] w-[18px]"
+                  />
+                </button>
+              </div>
+              <div className="mt-5 flex justify-center">
+                <Image
+                  src="/images/processed/qrcode.jpeg"
+                  alt="UPI QR code"
+                  width={260}
+                  height={260}
+                  className="h-auto w-full max-w-[260px] rounded-[8px] border border-[#403932] bg-white p-2"
+                />
               </div>
             </div>
           </div>

@@ -91,7 +91,10 @@ export async function POST(request: Request) {
   const invalidCredentials = () =>
     noStoreJson(
       {
-        error: "Invalid phone number or password",
+        error:
+          challenge.channel === "email"
+            ? "Invalid email or password"
+            : "Invalid phone number or password",
         code: "INVALID_CREDENTIALS",
       },
       401,
@@ -100,9 +103,27 @@ export async function POST(request: Request) {
   if (!password) return invalidCredentials();
 
   const user: LoginUser | null = await findUserById(challenge.userId);
-  if (!user || user.phoneNumber !== challenge.identifier) {
+  const identifierMatches =
+    user !== null &&
+    (challenge.channel === "phone"
+      ? user.phoneNumber === challenge.identifier
+      : user.email.trim().toLowerCase() === challenge.identifier.toLowerCase());
+  const smsRecipient = user?.phoneNumber ?? null;
+
+  if (!user || !identifierMatches) {
     await deleteLoginChallenge(challenge.id).catch(() => undefined);
     return expiredChallengeResponse();
+  }
+
+  if (!smsRecipient) {
+    await deleteLoginChallenge(challenge.id).catch(() => undefined);
+    return noStoreJson(
+      {
+        error: "Could not verify that code. Please try again.",
+        code: "VERIFY_FAILED",
+      },
+      500,
+    );
   }
 
   const passwordMatches = await verifyUserPassword(user.id, password);
@@ -130,14 +151,25 @@ export async function POST(request: Request) {
   }
 
   try {
-    await auth.api.verifyPhoneNumber({
-      body: {
-        phoneNumber: challenge.identifier,
-        code,
-        disableSession: true,
-      },
-      headers: request.headers,
-    });
+    if (challenge.channel === "phone") {
+      await auth.api.verifyPhoneNumber({
+        body: {
+          phoneNumber: smsRecipient,
+          code,
+          disableSession: true,
+        },
+        headers: request.headers,
+      });
+    } else {
+      await auth.api.verifyPhoneNumber({
+        body: {
+          phoneNumber: smsRecipient,
+          code,
+          disableSession: true,
+        },
+        headers: request.headers,
+      });
+    }
   } catch (error) {
     const apiError = readApiError(error);
     const codeValue = apiError.code ?? "";
@@ -178,9 +210,33 @@ export async function POST(request: Request) {
   await deleteLoginChallenge(challenge.id).catch(() => undefined);
 
   try {
-    const signIn = await auth.api.signInPhoneNumber({
+    if (challenge.channel === "phone") {
+      const signIn = await auth.api.signInPhoneNumber({
+        body: {
+          phoneNumber: challenge.identifier,
+          password,
+          rememberMe: true,
+        },
+        headers: request.headers,
+        returnHeaders: true,
+      });
+
+      const response = NextResponse.json(userResponseBody(signIn.response.user), {
+        headers: { "Cache-Control": "no-store" },
+      });
+      const setCookies =
+        typeof signIn.headers.getSetCookie === "function"
+          ? signIn.headers.getSetCookie()
+          : [];
+      for (const cookie of setCookies) {
+        response.headers.append("set-cookie", cookie);
+      }
+      return response;
+    }
+
+    const signIn = await auth.api.signInEmail({
       body: {
-        phoneNumber: challenge.identifier,
+        email: challenge.identifier,
         password,
         rememberMe: true,
       },

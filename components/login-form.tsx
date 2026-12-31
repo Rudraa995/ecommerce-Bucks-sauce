@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
+import { useAuth } from "@/components/auth-provider";
 import { authClient } from "@/lib/auth-client";
 import {
   parseEmailLoginIdentifier,
@@ -40,6 +41,7 @@ export function LoginForm({
   registered = false,
 }: LoginFormProps) {
   const router = useRouter();
+  const { refreshSession } = useAuth();
   const [identifier, setIdentifier] = useState(initialIdentifier);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -53,13 +55,14 @@ export function LoginForm({
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [resendAt, setResendAt] = useState<number | null>(null);
   const [resendRemaining, setResendRemaining] = useState(3);
+  const [loginSuccessOpen, setLoginSuccessOpen] = useState(false);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const phoneNumber = parsePhoneLoginIdentifier(identifier);
   const isPhone = phoneNumber !== null;
   const emailAddress = isPhone ? null : parseEmailLoginIdentifier(identifier);
   const isEmail = emailAddress !== null;
-  const needsVerificationCode = isPhone;
+  const needsVerificationCode = isPhone || isEmail;
   const verificationActive = challengeToken !== null;
   const otpComplete = otp.every((digit) => /^\d$/.test(digit));
 
@@ -223,8 +226,12 @@ export function LoginForm({
         return;
       }
 
-      router.replace(nextPath);
-      router.refresh();
+      await refreshSession();
+      setLoginSuccessOpen(true);
+      window.setTimeout(() => {
+        router.replace(nextPath);
+        router.refresh();
+      }, 1200);
     } catch {
       setError("Could not verify that code right now. Please try again.");
     } finally {
@@ -311,18 +318,22 @@ export function LoginForm({
       setError(
         isPhone
           ? "Enter your phone number and password."
-          : "Enter your email, username, or phone and password.",
+          : isEmail
+            ? "Enter your email and password."
+            : "Enter your email, username, or phone and password.",
       );
       return;
     }
 
     setSubmitting(true);
     try {
-      if (phoneNumber) {
+      if (phoneNumber || emailAddress) {
         const response = await fetch("/api/phone-login/request", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phoneNumber, password }),
+          body: JSON.stringify(
+            phoneNumber ? { phoneNumber, password } : { email: emailAddress, password },
+          ),
         });
         const data = (await response.json().catch(() => null)) as
           | {
@@ -334,7 +345,10 @@ export function LoginForm({
           | null;
 
         if (!response.ok) {
-          setError(data?.error || "Invalid phone number or password");
+          setError(
+            data?.error ||
+              (isEmail ? "Invalid email or password" : "Invalid phone number or password"),
+          );
           return;
         }
         if (typeof data?.challengeToken !== "string") {
@@ -495,7 +509,7 @@ export function LoginForm({
               Enter verification code
             </p>
             <p className="mt-1 text-[13px] leading-[1.5] text-[#adacaa]">
-              We sent a 6-digit code to your phone.
+              We sent a 6-digit code to your registered phone and email.
             </p>
 
             <div className="mt-3 grid grid-cols-6 gap-1.5 sm:gap-2">
@@ -569,6 +583,20 @@ export function LoginForm({
           </div>
         )}
       </form>
+
+      {loginSuccessOpen && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#100B06]/70 px-4"
+        >
+          <div className="rounded-[12px] border border-[#F5E4C7]/40 bg-[#15100A] px-6 py-4 text-center shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+            <p className="font-body text-[16px] font-semibold text-[#F5E4C7]">
+              Successfully login
+            </p>
+          </div>
+        </div>
+      )}
     </AuthShell>
   );
 }

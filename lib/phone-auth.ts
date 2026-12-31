@@ -35,6 +35,15 @@ export function hashChallengeToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+export async function findUserByUsername(username: string): Promise<LoginUser | null> {
+  const ctx = await auth.$context;
+  const user = await ctx.adapter.findOne({
+    model: "user",
+    where: [{ field: "username", value: username.trim() }],
+  });
+  return (user as LoginUser | null) ?? null;
+}
+
 export async function findUserByPhone(phoneNumber: string): Promise<LoginUser | null> {
   const ctx = await auth.$context;
   const user = await ctx.adapter.findOne({
@@ -42,6 +51,12 @@ export async function findUserByPhone(phoneNumber: string): Promise<LoginUser | 
     where: [{ field: "phoneNumber", value: phoneNumber }],
   });
   return (user as LoginUser | null) ?? null;
+}
+
+export async function findUserByEmail(email: string): Promise<LoginUser | null> {
+  const ctx = await auth.$context;
+  const result = await ctx.internalAdapter.findUserByEmail(email.trim().toLowerCase());
+  return (result?.user as LoginUser | null) ?? null;
 }
 
 export async function findUserById(userId: string): Promise<LoginUser | null> {
@@ -65,6 +80,26 @@ export async function verifyPhoneCredentials(
   password: string,
 ): Promise<LoginUser | null> {
   const user = await findUserByPhone(phoneNumber);
+  if (!user) return null;
+  const valid = await verifyUserPassword(user.id, password);
+  return valid ? user : null;
+}
+
+export async function verifyUsernameCredentials(
+  username: string,
+  password: string,
+): Promise<LoginUser | null> {
+  const user = await findUserByUsername(username);
+  if (!user) return null;
+  const valid = await verifyUserPassword(user.id, password);
+  return valid ? user : null;
+}
+
+export async function verifyEmailCredentials(
+  email: string,
+  password: string,
+): Promise<LoginUser | null> {
+  const user = await findUserByEmail(email);
   if (!user) return null;
   const valid = await verifyUserPassword(user.id, password);
   return valid ? user : null;

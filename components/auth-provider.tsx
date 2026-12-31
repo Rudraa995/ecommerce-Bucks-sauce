@@ -17,6 +17,7 @@ export type AuthUser = {
   name: string;
   username?: string | null;
   displayUsername?: string | null;
+  phoneNumber?: string | null;
 };
 
 type AuthContextValue = {
@@ -44,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       name: rawUser.name ?? "",
       username: rawUser.username ?? null,
       displayUsername: rawUser.displayUsername ?? null,
+      phoneNumber: rawUser.phoneNumber ?? null,
     };
   }, [rawUser]);
 

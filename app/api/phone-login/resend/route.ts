@@ -5,6 +5,7 @@ import {
   PHONE_OTP_TTL_SECONDS,
   PHONE_RESEND_COOLDOWN_SECONDS,
   deleteLoginChallenge,
+  findUserById,
   getLoginChallenge,
   markLoginChallengeResent,
   restoreLoginChallengeAfterFailedSend,
@@ -103,9 +104,27 @@ export async function POST(request: Request) {
     );
   }
 
+  const resendUser = await findUserById(challenge.userId);
+  const smsRecipient = resendUser?.phoneNumber;
+  if (!smsRecipient) {
+    await restoreLoginChallengeAfterFailedSend(
+      challenge.id,
+      challenge.sendCount,
+      challenge.lastSentAt,
+      challenge.attemptCount,
+    ).catch(() => undefined);
+    return noStoreJson(
+      {
+        error: "Could not resend verification code. Please try again.",
+        code: "RESEND_FAILED",
+      },
+      500,
+    );
+  }
+
   try {
     await auth.api.sendPhoneNumberOTP({
-      body: { phoneNumber: updated.identifier },
+      body: { phoneNumber: smsRecipient },
       headers: request.headers,
     });
   } catch (error) {

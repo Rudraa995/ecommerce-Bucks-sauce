@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { normalizePhoneNumber } from "@/lib/phone-utils";
+import { normalizePhoneNumber, parseEmailLoginIdentifier } from "@/lib/phone-utils";
 import {
   PHONE_MAX_RESENDS,
   PHONE_OTP_TTL_SECONDS,
   PHONE_RESEND_COOLDOWN_SECONDS,
   createLoginChallenge,
   deleteLoginChallenge,
+  verifyEmailCredentials,
   verifyPhoneCredentials,
+  verifyUsernameCredentials,
 } from "@/lib/phone-auth";
 
 export const runtime = "nodejs";
@@ -15,6 +17,8 @@ export const dynamic = "force-dynamic";
 
 type RequestCodeBody = {
   phoneNumber?: unknown;
+  email?: unknown;
+  username?: unknown;
   password?: unknown;
 };
 
@@ -27,7 +31,7 @@ function noStoreJson(body: Record<string, unknown>, status = 200) {
 
 function invalidCredentials() {
   return noStoreJson(
-    { error: "Invalid phone number or password", code: "INVALID_CREDENTIALS" },
+    { error: "Invalid login or password", code: "INVALID_CREDENTIALS" },
     401,
   );
 }
@@ -45,15 +49,32 @@ export async function POST(request: Request) {
     return invalidCredentials();
   }
 
-  const phone =
-    typeof body.phoneNumber === "string" ? normalizePhoneNumber(body.phoneNumber) : null;
+  const rawPhone =
+    typeof body.phoneNumber === "string" ? body.phoneNumber.trim() : "";
+  const rawEmail = typeof body.email === "string" ? body.email.trim() : "";
+  const rawUsername =
+    typeof body.username === "string" ? body.username.trim() : "";
   const password = typeof body.password === "string" ? body.password : "";
 
-  if (!phone || !password) return invalidCredentials();
+  if (!password || (!rawPhone && !rawEmail && !rawUsername)) {
+    return invalidCredentials();
+  }
+
+  const phone = rawPhone ? normalizePhoneNumber(rawPhone) : null;
+  const email = !rawPhone && rawEmail ? parseEmailLoginIdentifier(rawEmail) : null;
+
+  if (rawPhone && !phone) return invalidCredentials();
+  if (rawEmail && !email) return invalidCredentials();
 
   let user;
   try {
-    user = await verifyPhoneCredentials(phone, password);
+    if (rawPhone) {
+      user = await verifyPhoneCredentials(phone as string, password);
+    } else if (rawEmail) {
+      user = await verifyEmailCredentials(email as string, password);
+    } else {
+      user = await verifyUsernameCredentials(rawUsername, password);
+    }
   } catch {
     return noStoreJson(
       {
@@ -66,10 +87,21 @@ export async function POST(request: Request) {
 
   if (!user) return invalidCredentials();
 
+  const smsRecipient = user.phoneNumber;
+  if (!smsRecipient) {
+    return noStoreJson(
+      {
+        error: "This account has no phone number for verification.",
+        code: "SEND_FAILED",
+      },
+      400,
+    );
+  }
+
   let challengeToken: string;
   let challengeId: string;
   try {
-    const created = await createLoginChallenge(user.id, "phone", phone);
+    const created = await createLoginChallenge(user.id, "phone", smsRecipient);
     challengeToken = created.token;
     challengeId = created.challenge.id;
   } catch {
@@ -84,12 +116,12 @@ export async function POST(request: Request) {
 
   try {
     await auth.api.sendPhoneNumberOTP({
-      body: { phoneNumber: phone },
+      body: { phoneNumber: smsRecipient },
       headers: request.headers,
     });
   } catch (error) {
     await deleteLoginChallenge(challengeId).catch(() => undefined);
-    console.error("Failed to send phone login code:", safeError(error));
+    console.error("Failed to send login code:", safeError(error));
     return noStoreJson(
       {
         error: "Could not send verification code. Please try again.",
