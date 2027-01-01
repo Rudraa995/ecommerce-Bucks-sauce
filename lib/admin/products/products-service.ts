@@ -162,3 +162,25 @@ export async function reorderProducts(orderedIds: string[]) {
   });
   return structuredClone(products);
 }
+
+export async function updateProductStock(id: string, stock: number) {
+  await delay(80);
+  const index = products.findIndex((entry) => entry.id === id);
+  if (index === -1) throw new Error("Product not found.");
+  products = products.map((entry) =>
+    entry.id === id ? { ...entry, stock, updatedAt: new Date().toISOString() } : entry,
+  );
+  const updated = products.find((entry) => entry.id === id)!;
+  return structuredClone(updated);
+}
+
+export async function updateProductLowStockLimit(id: string, lowStockLimit: number) {
+  await delay(80);
+  const index = products.findIndex((entry) => entry.id === id);
+  if (index === -1) throw new Error("Product not found.");
+  products = products.map((entry) =>
+    entry.id === id ? { ...entry, lowStockLimit, updatedAt: new Date().toISOString() } : entry,
+  );
+  const updated = products.find((entry) => entry.id === id)!;
+  return structuredClone(updated);
+}

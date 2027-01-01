@@ -55,6 +55,7 @@ export type Order = {
   shipping: number;
   total: number;
   currency: "INR";
+  paymentMethod: "UPI" | "Card" | "Netbanking" | "Wallet";
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
   razorpayOrderId: string | null;
