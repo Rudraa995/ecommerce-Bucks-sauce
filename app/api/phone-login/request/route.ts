@@ -10,6 +10,7 @@ import {
   verifyEmailCredentials,
   verifyPhoneCredentials,
   verifyUsernameCredentials,
+  type LoginChannel,
 } from "@/lib/phone-auth";
 
 export const runtime = "nodejs";
@@ -29,9 +30,17 @@ function noStoreJson(body: Record<string, unknown>, status = 200) {
   });
 }
 
-function invalidCredentials() {
+function invalidCredentials(channel: LoginChannel | null) {
   return noStoreJson(
-    { error: "Invalid login or password", code: "INVALID_CREDENTIALS" },
+    {
+      error:
+        channel === "email"
+          ? "Invalid email or password"
+          : channel === "phone"
+            ? "Invalid phone number or password"
+            : "Invalid login or password",
+      code: "INVALID_CREDENTIALS",
+    },
     401,
   );
 }
@@ -46,7 +55,7 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as RequestCodeBody;
   } catch {
-    return invalidCredentials();
+    return invalidCredentials(null);
   }
 
   const rawPhone =
@@ -55,16 +64,21 @@ export async function POST(request: Request) {
   const rawUsername =
     typeof body.username === "string" ? body.username.trim() : "";
   const password = typeof body.password === "string" ? body.password : "";
+  const channel: LoginChannel | null = rawPhone
+    ? "phone"
+    : rawEmail
+      ? "email"
+      : null;
 
   if (!password || (!rawPhone && !rawEmail && !rawUsername)) {
-    return invalidCredentials();
+    return invalidCredentials(channel);
   }
 
   const phone = rawPhone ? normalizePhoneNumber(rawPhone) : null;
   const email = !rawPhone && rawEmail ? parseEmailLoginIdentifier(rawEmail) : null;
 
-  if (rawPhone && !phone) return invalidCredentials();
-  if (rawEmail && !email) return invalidCredentials();
+  if (rawPhone && !phone) return invalidCredentials(channel);
+  if (rawEmail && !email) return invalidCredentials(channel);
 
   let user;
   try {
@@ -85,7 +99,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!user) return invalidCredentials();
+  if (!user) return invalidCredentials(channel);
 
   const smsRecipient = user.phoneNumber;
   if (!smsRecipient) {

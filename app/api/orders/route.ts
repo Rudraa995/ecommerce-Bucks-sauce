@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { authDatabase } from "@/lib/auth";
 import { requireUser } from "@/lib/auth-server";
+import { getCartPricing } from "@/lib/cart-pricing";
 
 export const runtime = "nodejs";
 
@@ -54,10 +55,6 @@ export async function POST(request: Request) {
   }
 
   const orderId = randomUUID();
-  const total = items.reduce(
-    (sum: number, it: any) => sum + Number(it.price) * Number(it.quantity),
-    0,
-  );
   const latitude =
     typeof body?.latitude === "number" &&
     Number.isFinite(body.latitude) &&
@@ -76,31 +73,66 @@ export async function POST(request: Request) {
   const client = await authDatabase.connect();
   try {
     await client.query("BEGIN");
+
+    const pricedItems: { id: string; price: number; quantity: number }[] = [];
+    const productData: Record<string, { name: string; price: number; image: string | null }> = {};
+
+    for (const it of items) {
+      const productRes = await client.query(
+        `SELECT name, price, image, active FROM products WHERE id = $1`,
+        [String(it.id)],
+      );
+      const product = productRes.rows[0];
+      if (!product || product.active !== true) {
+        throw new Error("INVALID_PRODUCT");
+      }
+
+      const quantity = Math.max(1, Number(it.quantity) || 1);
+      pricedItems.push({
+        id: String(it.id),
+        price: Number(product.price),
+        quantity,
+      });
+      productData[String(it.id)] = {
+        name: product.name,
+        price: Number(product.price),
+        image: product.image ?? it.image ?? null,
+      };
+    }
+
+    const pricing = getCartPricing(pricedItems);
+    const total = pricing.totalCents / 100;
+
     await client.query(
       `INSERT INTO orders (id, user_id, status, total, latitude, longitude) VALUES ($1, $2, $3, $4, $5, $6)`,
       [orderId, user.id, "pending", total, latitude, longitude],
     );
+
     for (const it of items) {
+      const product = productData[String(it.id)];
       await client.query(
         `INSERT INTO order_items (id, order_id, product_id, name, price, quantity, image) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
         [
           randomUUID(),
           orderId,
           String(it.id),
-          String(it.name),
-          Number(it.price),
+          product.name,
+          product.price,
           Math.max(1, Number(it.quantity) || 1),
-          it.image ?? null,
+          product.image,
         ],
       );
     }
+
     await client.query("COMMIT");
+    return NextResponse.json({ orderId, total });
   } catch (e) {
     await client.query("ROLLBACK");
+    if (e instanceof Error && e.message === "INVALID_PRODUCT") {
+      return NextResponse.json({ error: "Invalid product" }, { status: 400 });
+    }
     return NextResponse.json({ error: "Failed to save order" }, { status: 500 });
   } finally {
     client.release();
   }
-
-  return NextResponse.json({ orderId, total });
 }
