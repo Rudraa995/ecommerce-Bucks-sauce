@@ -113,7 +113,7 @@ export async function POST(request: Request) {
   }
 
   let challengeToken: string;
-  let challengeId: string;
+  let challengeId: number;
   try {
     const created = await createLoginChallenge(user.id, "phone", smsRecipient);
     challengeToken = created.token;

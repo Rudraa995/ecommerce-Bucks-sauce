@@ -11,7 +11,7 @@ export const PHONE_MAX_ATTEMPTS = 5;
 export type LoginChannel = "phone" | "email";
 
 export type LoginUser = {
-  id: string;
+  id: number;
   email: string;
   name: string;
   username?: string | null;
@@ -21,8 +21,8 @@ export type LoginUser = {
 };
 
 export type LoginChallenge = {
-  id: string;
-  userId: string;
+  id: number;
+  userId: number;
   channel: LoginChannel;
   identifier: string;
   expiresAt: Date;
@@ -56,21 +56,21 @@ export async function findUserByPhone(phoneNumber: string): Promise<LoginUser | 
 export async function findUserByEmail(email: string): Promise<LoginUser | null> {
   const ctx = await auth.$context;
   const result = await ctx.internalAdapter.findUserByEmail(email.trim().toLowerCase());
-  return (result?.user as LoginUser | null) ?? null;
+  return (result?.user as unknown as LoginUser | null) ?? null;
 }
 
-export async function findUserById(userId: string): Promise<LoginUser | null> {
+export async function findUserById(userId: number | string): Promise<LoginUser | null> {
   const ctx = await auth.$context;
-  const user = await ctx.internalAdapter.findUserById(userId);
-  return (user as LoginUser | null) ?? null;
+  const user = await ctx.internalAdapter.findUserById(String(userId));
+  return (user as unknown as LoginUser | null) ?? null;
 }
 
 export async function verifyUserPassword(
-  userId: string,
+  userId: number | string,
   password: string,
 ): Promise<boolean> {
   const ctx = await auth.$context;
-  const credential = await ctx.internalAdapter.findCredentialAccount(userId);
+  const credential = await ctx.internalAdapter.findCredentialAccount(String(userId));
   if (!credential?.password) return false;
   return ctx.password.verify({ hash: credential.password, password });
 }
@@ -106,12 +106,12 @@ export async function verifyEmailCredentials(
 }
 
 export async function createLoginChallenge(
-  userId: string,
+  userId: number,
   channel: LoginChannel,
   identifier: string,
 ): Promise<{ token: string; challenge: LoginChallenge }> {
   const token = randomBytes(32).toString("base64url");
-  const id = hashChallengeToken(token);
+  const tokenHash = hashChallengeToken(token);
   const expiresAt = new Date(Date.now() + PHONE_CHALLENGE_TTL_SECONDS * 1000);
 
   await authDatabase.query(
@@ -120,7 +120,7 @@ export async function createLoginChallenge(
 
   const result = await authDatabase.query<LoginChallenge>(
     `INSERT INTO login_challenge
-       (id, user_id, channel, identifier, expires_at, last_sent_at, send_count, attempt_count, created_at)
+       (token_hash, user_id, channel, identifier, expires_at, last_sent_at, send_count, attempt_count, created_at)
      VALUES ($1, $2, $3, $4, $5, NOW(), 1, 0, NOW())
      RETURNING id,
                user_id AS "userId",
@@ -130,7 +130,7 @@ export async function createLoginChallenge(
                last_sent_at AS "lastSentAt",
                send_count AS "sendCount",
                attempt_count AS "attemptCount"`,
-    [id, userId, channel, identifier, expiresAt],
+    [tokenHash, userId, channel, identifier, expiresAt],
   );
 
   return { token, challenge: result.rows[0] };
@@ -140,7 +140,7 @@ export async function getLoginChallenge(
   token: string,
 ): Promise<LoginChallenge | null> {
   if (!token || token.length > 512) return null;
-  const id = hashChallengeToken(token);
+  const tokenHash = hashChallengeToken(token);
   const result = await authDatabase.query<LoginChallenge>(
     `SELECT id,
             user_id AS "userId",
@@ -151,20 +151,20 @@ export async function getLoginChallenge(
             send_count AS "sendCount",
             attempt_count AS "attemptCount"
      FROM login_challenge
-     WHERE id = $1`,
-    [id],
+     WHERE token_hash = $1`,
+    [tokenHash],
   );
   return result.rows[0] ?? null;
 }
 
-export async function deleteLoginChallenge(challengeId: string): Promise<void> {
+export async function deleteLoginChallenge(challengeId: number): Promise<void> {
   await authDatabase.query("DELETE FROM login_challenge WHERE id = $1", [
     challengeId,
   ]);
 }
 
 export async function markLoginChallengeResent(
-  challengeId: string,
+  challengeId: number,
 ): Promise<LoginChallenge | null> {
   const result = await authDatabase.query<LoginChallenge>(
     `UPDATE login_challenge
@@ -189,7 +189,7 @@ export async function markLoginChallengeResent(
 }
 
 export async function restoreLoginChallengeAfterFailedSend(
-  challengeId: string,
+  challengeId: number,
   previousSendCount: number,
   previousLastSentAt: Date,
   previousAttemptCount: number,
@@ -206,7 +206,7 @@ export async function restoreLoginChallengeAfterFailedSend(
 
 /** Atomically consume one of the 5 attempts allowed for the current code. */
 export async function reserveLoginAttempt(
-  challengeId: string,
+  challengeId: number,
 ): Promise<number | null> {
   const result = await authDatabase.query<{ attemptCount: number }>(
     `UPDATE login_challenge
@@ -220,7 +220,7 @@ export async function reserveLoginAttempt(
 
 /** Give an attempt back when the verification provider itself failed. */
 export async function releaseLoginAttempt(
-  challengeId: string,
+  challengeId: number,
   reservedAttemptCount: number,
 ): Promise<void> {
   await authDatabase.query(

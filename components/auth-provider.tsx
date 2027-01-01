@@ -12,7 +12,7 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { loginHref } from "@/lib/auth-utils";
 
 export type AuthUser = {
-  id: string;
+  id: number;
   email: string;
   name: string;
   username?: string | null;
@@ -34,13 +34,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { data, isPending, refetch } = useSession();
 
   const rawUser = data?.user as
-    | (Partial<AuthUser> & { id: string; email: string; name?: string | null })
+    | (Partial<AuthUser> & { id: number; email: string; name?: string | null })
     | undefined;
 
   const user = useMemo<AuthUser | null>(() => {
     if (!rawUser) return null;
     return {
-      id: rawUser.id,
+      id: Number(rawUser.id),
       email: rawUser.email,
       name: rawUser.name ?? "",
       username: rawUser.username ?? null,

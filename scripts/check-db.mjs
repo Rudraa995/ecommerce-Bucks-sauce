@@ -11,7 +11,7 @@ const databaseUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
 const pool = new Pool({ connectionString: databaseUrl, ssl: { rejectUnauthorized: false } });
 
 const run = async () => {
-  const tables = ['user','account','session','jwks','verification','orders','order_items','cart_items'];
+  const tables = ['user','account','session','jwks','verification','login_challenge','products','orders','order_items','cart_items'];
   for (const t of tables) {
     const exists = await pool.query(
       "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name=$1)",

@@ -25,7 +25,7 @@ function errorResponse(
   return NextResponse.json({ error, code, ...(field ? { field } : {}) }, { status });
 }
 
-async function deletePendingAccount(userId: string) {
+async function deletePendingAccount(userId: number | string) {
   await Promise.allSettled([
     authDatabase.query('DELETE FROM "account" WHERE "userId" = $1', [userId]),
     authDatabase.query('DELETE FROM "session" WHERE "userId" = $1', [userId]),
@@ -118,7 +118,7 @@ export async function POST(request: Request) {
     );
   }
 
-  let createdUserId: string | null = null;
+  let createdUserId: number | null = null;
   try {
     // The username plugin reads these extra fields from the raw sign-up body,
     // but its type augmentation is not inferred through the exported options.
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
       headers: request.headers,
     });
 
-    createdUserId = result.user.id;
+    createdUserId = Number(result.user.id);
     if (!createdUserId) {
       return errorResponse(
         500,

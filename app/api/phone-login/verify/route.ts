@@ -39,7 +39,7 @@ function expiredChallengeResponse() {
 }
 
 function userResponseBody(user: {
-  id: string;
+  id: number | string;
   email: string;
   name: string;
   username?: unknown;

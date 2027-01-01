@@ -32,6 +32,10 @@ export const authOptions = {
   baseURL,
   secret,
   database,
+  advanced: {
+    // Let Postgres SERIAL columns generate numeric ids for every table.
+    database: { generateId: "serial" as const },
+  },
   trustedOrigins: [baseURL],
   emailAndPassword: {
     enabled: true,

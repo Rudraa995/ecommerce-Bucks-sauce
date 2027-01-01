@@ -15,61 +15,47 @@ import { CheckoutLogo } from "@/components/checkout-logo";
 import { TermsPoliciesDialog } from "@/components/terms-policies-dialog";
 import { cn } from "@/lib/utils";
 
-const COUNTRIES = ["United States", "Canada", "India"];
+const COUNTRIES = ["India"];
 
 type PaymentMethod = "card" | "upi";
 
-const US_STATES = [
-  "Alabama",
-  "Alaska",
-  "Arizona",
-  "Arkansas",
-  "California",
-  "Colorado",
-  "Connecticut",
-  "Delaware",
-  "Florida",
-  "Georgia",
-  "Hawaii",
-  "Idaho",
-  "Illinois",
-  "Indiana",
-  "Iowa",
-  "Kansas",
-  "Kentucky",
-  "Louisiana",
-  "Maine",
-  "Maryland",
-  "Massachusetts",
-  "Michigan",
-  "Minnesota",
-  "Mississippi",
-  "Missouri",
-  "Montana",
-  "Nebraska",
-  "Nevada",
-  "New Hampshire",
-  "New Jersey",
-  "New Mexico",
-  "New York",
-  "North Carolina",
-  "North Dakota",
-  "Ohio",
-  "Oklahoma",
-  "Oregon",
-  "Pennsylvania",
-  "Rhode Island",
-  "South Carolina",
-  "South Dakota",
-  "Tennessee",
-  "Texas",
-  "Utah",
-  "Vermont",
-  "Virginia",
-  "Washington",
-  "West Virginia",
-  "Wisconsin",
-  "Wyoming",
+const INDIAN_STATES = [
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chhattisgarh",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Chandigarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Jammu and Kashmir",
+  "Ladakh",
+  "Lakshadweep",
+  "Puducherry",
 ];
 
 function GooglePayMark() {
@@ -212,17 +198,27 @@ export function CheckoutForm() {
     event.preventDefault();
     if (!(await requireAuth())) return;
     try {
+      const formData = new FormData(event.currentTarget);
+      const read = (key: string) => {
+        const value = formData.get(key);
+        return typeof value === "string" ? value.trim() : "";
+      };
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: cartItems.map((i) => ({
-            id: i.id,
-            name: i.name,
-            price: i.price,
-            quantity: i.quantity,
-            image: i.image,
-          })),
+          items: cartItems.map((i) => ({ id: i.id, quantity: i.quantity })),
+          phone: read("mobileNumber") || user?.phoneNumber || undefined,
+          email: user?.email,
+          firstName: read("firstName"),
+          lastName: read("lastName"),
+          address: read("address"),
+          apartment: read("apartment"),
+          city: read("city"),
+          state: read("state"),
+          zip: read("zip"),
+          country: read("country"),
+          paymentMethod,
         }),
       });
       if (res.ok) {
@@ -268,7 +264,7 @@ export function CheckoutForm() {
             <select
               id="checkout-country"
               name="country"
-              defaultValue="United States"
+              defaultValue="India"
               required
               autoComplete="country-name"
               className="checkout-input checkout-input--select checkout-input--country"
@@ -400,7 +396,7 @@ export function CheckoutForm() {
                 )}
               >
                 <option value="">State</option>
-                {US_STATES.map((state) => (
+                {INDIAN_STATES.map((state) => (
                   <option key={state} value={state}>
                     {state}
                   </option>
