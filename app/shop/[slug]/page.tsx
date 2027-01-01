@@ -144,7 +144,7 @@ export default function ProductDetailPage() {
 
   const bottleCount = qty * (pack === "3" ? 3 : 1);
   const fullPrice = product.price * bottleCount;
-  const packSavings = Math.floor(bottleCount / 3) * 4;
+  const packSavings = Math.floor(bottleCount / 3) * 50;
   const finalPrice = fullPrice - packSavings;
 
   const handleAddToCart = () => {
@@ -186,7 +186,7 @@ export default function ProductDetailPage() {
                   <span className="text-[#9E9180]">
                     BUILD YOUR OWN 3-PACK &amp;
                   </span>
-                  <span className="text-[#F5E4C8]">SAVE $4</span>
+                  <span className="text-[#F5E4C8]">SAVE ₹50</span>
                 </span>
               </Link>
             ))}
@@ -642,7 +642,7 @@ export default function ProductDetailPage() {
                               value="3"
                               className="bg-[#120C08] text-[#F5E4C8]"
                             >
-                              3-pack (Save $4)
+                              3-pack (Save ₹50)
                             </option>
                           </select>
                           <ChevronDown
@@ -700,17 +700,17 @@ export default function ProductDetailPage() {
                               className="rounded-full bg-[#120C08] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#F5E4C8]"
                               style={{ fontFamily: INTER_TIGHT }}
                             >
-                              Save ${packSavings}
+                              Save ₹{packSavings}
                             </span>
                           )}
                         </span>
                         <span className="flex items-center gap-2.5">
                           {packSavings > 0 && (
                             <span className="text-[20px] opacity-55 line-through">
-                              ${fullPrice.toFixed(2)}
+                              ₹{fullPrice.toFixed(2)}
                             </span>
                           )}
-                          <span>${finalPrice.toFixed(2)}</span>
+                          <span>₹{finalPrice.toFixed(2)}</span>
                         </span>
                       </motion.button>
                     </div>
@@ -789,7 +789,7 @@ export default function ProductDetailPage() {
                         WebkitTextStroke: "1.6px #F5E4C8",
                       }}
                     >
-                      SAVE $4
+                      SAVE ₹50
                     </div>
                   </div>
                 </div>

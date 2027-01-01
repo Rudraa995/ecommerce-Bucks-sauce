@@ -1,5 +1,5 @@
 export const PACK_SIZE = 3;
-export const PACK_SAVINGS = 4;
+export const PACK_SAVINGS = 50;
 
 /** Background applied behind each bottle thumbnail in the cart + checkout. */
 export const PRODUCT_COLORS: Record<string, string> = {
@@ -47,7 +47,7 @@ export type CartPricing = {
 
 /**
  * Single source of truth for cart discounts. Every complete group of three
- * bottles saves $4. The discount is spread evenly across all bottles and the
+ * bottles saves ₹50. The discount is spread evenly across all bottles and the
  * resulting cents are allocated per line so the line totals always add up to
  * the cart total exactly.
  */
@@ -105,5 +105,5 @@ export function getCartPricing(items: PricingInputItem[]): CartPricing {
 }
 
 export function formatMoney(cents: number) {
-  return `$${(cents / 100).toFixed(2)}`;
+  return `₹${(cents / 100).toFixed(2)}`;
 }

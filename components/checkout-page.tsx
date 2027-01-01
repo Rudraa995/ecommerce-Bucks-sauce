@@ -40,7 +40,7 @@ export function CheckoutPage() {
             Your cart is empty
           </h2>
           <p className="mt-3 max-w-[420px] text-[17px] leading-[1.5] text-[#adacaa]">
-            Add a bottle, or build a 3-pack and save $4, then your order
+            Add a bottle, or build a 3-pack and save ₹50, then your order
             summary will appear here.
           </p>
           <Link

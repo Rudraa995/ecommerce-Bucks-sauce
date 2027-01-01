@@ -154,16 +154,107 @@ function AmexMark() {
   );
 }
 
-function MoreCardsMark() {
+function MoreCardsMark({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onClick();
+      }}
+      aria-label="View 5 more accepted card networks"
+      aria-haspopup="dialog"
+      className="inline-flex h-[25px] w-[28px] cursor-pointer items-center justify-center rounded-[4px] bg-[#2b2622] text-[11px] font-medium leading-none text-white transition-colors hover:bg-[#403932] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7]"
+    >
+      +5
+    </button>
+  );
+}
+
+function RuPayMark() {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-[25px] w-[28px] items-center justify-center rounded-[4px] bg-[#2b2622] text-[11px] font-medium leading-none text-white"
+      className="inline-flex h-[30px] w-[62px] items-center justify-center rounded-[4px] bg-white text-[13px] font-extrabold italic leading-none tracking-[-0.03em]"
+      style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
     >
-      +5
+      <span className="text-[#097939]">Ru</span>
+      <span className="text-[#F37021]">Pay</span>
     </span>
   );
 }
+
+function DiscoverMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-[30px] w-[62px] items-center justify-center gap-1 rounded-[4px] bg-white text-[8px] font-extrabold uppercase leading-none tracking-[-0.02em] text-[#231F20]"
+      style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
+    >
+      Discover
+      <span className="h-[8px] w-[8px] rounded-full bg-[#F58220]" />
+    </span>
+  );
+}
+
+function DinersClubMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-[30px] w-[62px] flex-col items-center justify-center rounded-[4px] bg-[#0079BE] text-[8px] font-bold uppercase leading-[1.1] tracking-[-0.02em] text-white"
+      style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
+    >
+      <span>Diners</span>
+      <span>Club</span>
+    </span>
+  );
+}
+
+function JcbMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-[30px] w-[62px] items-center justify-center overflow-hidden rounded-[4px] bg-white text-[13px] font-extrabold italic leading-none"
+      style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
+    >
+      <span className="inline-flex h-full flex-1 items-center justify-center bg-[#0F6CB6] text-white">
+        J
+      </span>
+      <span className="inline-flex h-full flex-1 items-center justify-center bg-[#E01F2D] text-white">
+        C
+      </span>
+      <span className="inline-flex h-full flex-1 items-center justify-center bg-[#00A651] text-white">
+        B
+      </span>
+    </span>
+  );
+}
+
+function UnionPayMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-[30px] w-[62px] items-center justify-center overflow-hidden rounded-[4px] text-[9px] font-extrabold italic leading-none text-white"
+      style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
+    >
+      <span className="inline-flex h-full flex-1 items-center justify-center bg-[#E21836]">
+        Union
+      </span>
+      <span className="inline-flex h-full flex-1 items-center justify-center bg-[#00447C]">
+        Pay
+      </span>
+    </span>
+  );
+}
+
+const MORE_CARD_NETWORKS = [
+  { name: "RuPay", Mark: RuPayMark },
+  { name: "Discover", Mark: DiscoverMark },
+  { name: "Diners Club", Mark: DinersClubMark },
+  { name: "JCB", Mark: JcbMark },
+  { name: "UnionPay", Mark: UnionPayMark },
+];
 
 export function CheckoutForm() {
   const requireAuth = useRequireAuth();
@@ -173,6 +264,7 @@ export function CheckoutForm() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
   const [upiPopupOpen, setUpiPopupOpen] = useState(false);
   const [qrPopupOpen, setQrPopupOpen] = useState(false);
+  const [moreCardsOpen, setMoreCardsOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [orderNotice, setOrderNotice] = useState<string | null>(null);
 
@@ -193,6 +285,15 @@ export function CheckoutForm() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [qrPopupOpen]);
+
+  useEffect(() => {
+    if (!moreCardsOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMoreCardsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [moreCardsOpen]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -510,7 +611,7 @@ export function CheckoutForm() {
                   <VisaMark />
                   <MastercardMark />
                   <AmexMark />
-                  <MoreCardsMark />
+                  <MoreCardsMark onClick={() => setMoreCardsOpen(true)} />
                 </span>
               </label>
             </div>
@@ -677,6 +778,67 @@ export function CheckoutForm() {
                 >
                   Scan QR code
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {moreCardsOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-5 py-6"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setMoreCardsOpen(false);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="more-cards-popup-heading"
+              className="w-full max-w-[380px] rounded-[10px] border border-[#403932] bg-[#100B06] p-5 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3
+                    id="more-cards-popup-heading"
+                    className="checkout-heading text-[22px] leading-[1.25] text-white"
+                  >
+                    More accepted cards
+                  </h3>
+                  <p className="mt-1 text-[15px] leading-[1.4] text-[#adacaa]">
+                    We also accept these card networks.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMoreCardsOpen(false)}
+                  aria-label="Close more card networks"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#403932] text-[#adacaa] transition-colors hover:border-[#F5E4C7] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7]"
+                >
+                  <X
+                    aria-hidden="true"
+                    strokeWidth={1.8}
+                    className="h-[18px] w-[18px]"
+                  />
+                </button>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-2.5">
+                {MORE_CARD_NETWORKS.map(({ name, Mark }) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => {
+                      setPaymentMethod("card");
+                      setUpiPopupOpen(false);
+                      setMoreCardsOpen(false);
+                    }}
+                    aria-label={`Pay with ${name}`}
+                    className="inline-flex h-[58px] items-center justify-center gap-2 rounded-[10px] border border-[#403932] bg-[#1a140e] px-3 text-[13px] font-medium text-white transition-[filter,transform] duration-150 hover:border-[#F5E4C7] active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5E4C7] motion-reduce:transition-none"
+                  >
+                    <Mark />
+                    <span className="sr-only">{name}</span>
+                  </button>
+                ))}
               </div>
             </div>
           </div>

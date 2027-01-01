@@ -180,7 +180,7 @@ export function CartDrawer() {
                       </div>
                       <div className="flex flex-col items-end">
                         <div className="text-[21px] font-bold max-md:text-[18px]">
-                          ${(item.price * item.quantity).toFixed(2)}
+                          {formatMoney(item.price * item.quantity * 100)}
                         </div>
                       </div>
                     </div>
@@ -202,7 +202,7 @@ export function CartDrawer() {
             <div>
               {discounted
                 ? `Saving ${formatMoney(savingsCents)} (${packCount}x 3-pack)`
-                : "Buy a 3-pack and save $4"}
+                : "Buy a 3-pack and save ₹50"}
             </div>
           </div>
           <div className="border-t border-dashed border-[#C9B89C]" />

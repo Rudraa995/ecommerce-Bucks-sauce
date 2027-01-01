@@ -72,10 +72,10 @@ const CARDS: WeaponCard[] = [
 ];
 
 const WEAPON_PRODUCTS = [
-  { id: "crushed-pineapple-02", slug: "crushed-pineapple-sriracha", name: "Crushed Pineapple Sriracha", image: "/images/processed/pineapple-bottle-cutout.png", price: 12 },
-  { id: "crushed-habanero-garlic-03", slug: "crushed-habanero-garlic", name: "Crushed Habanero Garlic", image: "/images/processed/habanero-bottle-cutout.png", price: 12 },
-  { id: "crushed-cherry-garlic-04", slug: "crushed-cherry-garlic", name: "Crushed Cherry Garlic", image: "/images/processed/cg4-bottle-cutout.png", price: 12 },
-  { id: "smoked-peach-01", slug: "smoked-peach-chipotle", name: "Smoked Peach Chipotle", image: "/images/processed/jar-peach-chipotle-cutout.png", price: 12 },
+  { id: "crushed-pineapple-02", slug: "crushed-pineapple-sriracha", name: "Crushed Pineapple Sriracha", image: "/images/processed/pineapple-bottle-cutout.png", price: 200 },
+  { id: "crushed-habanero-garlic-03", slug: "crushed-habanero-garlic", name: "Crushed Habanero Garlic", image: "/images/processed/habanero-bottle-cutout.png", price: 200 },
+  { id: "crushed-cherry-garlic-04", slug: "crushed-cherry-garlic", name: "Crushed Cherry Garlic", image: "/images/processed/cg4-bottle-cutout.png", price: 200 },
+  { id: "smoked-peach-01", slug: "smoked-peach-chipotle", name: "Smoked Peach Chipotle", image: "/images/processed/jar-peach-chipotle-cutout.png", price: 200 },
 ];
 
 export function WeaponCards({ className = "" }: { className?: string }) {
@@ -231,7 +231,7 @@ export function WeaponCards({ className = "" }: { className?: string }) {
                     color: "#100B06",
                   }}
                 >
-                  $12.00
+                  ₹200.00
                 </span>
               </button>
               <Link

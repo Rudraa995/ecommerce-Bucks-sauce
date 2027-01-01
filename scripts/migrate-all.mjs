@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS products (
   tagline TEXT,
   image TEXT,
   price NUMERIC(12,2) NOT NULL CHECK (price >= 0),
-  currency VARCHAR(3) NOT NULL DEFAULT 'USD',
+  currency VARCHAR(3) NOT NULL DEFAULT 'INR',
   active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -123,8 +123,9 @@ CREATE TABLE IF NOT EXISTS orders (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','shipped','delivered','cancelled')),
-  currency VARCHAR(3) NOT NULL DEFAULT 'USD',
+  currency VARCHAR(3) NOT NULL DEFAULT 'INR',
   subtotal NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (subtotal >= 0),
+  discount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (discount >= 0),
   shipping NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (shipping >= 0),
   total NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (total >= 0),
   phone TEXT CHECK (phone IS NULL OR phone ~ '^\\+91[0-9]{10}$'),
@@ -141,6 +142,11 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount NUMERIC(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS discount NUMERIC(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE products ALTER COLUMN currency SET DEFAULT 'INR';
+ALTER TABLE orders ALTER COLUMN currency SET DEFAULT 'INR';
+ALTER TABLE order_items ALTER COLUMN currency SET DEFAULT 'INR';
 CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC);
@@ -152,8 +158,9 @@ CREATE TABLE IF NOT EXISTS order_items (
   product_name TEXT NOT NULL,
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   unit_price NUMERIC(12,2) NOT NULL CHECK (unit_price >= 0),
+  discount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (discount >= 0),
   line_total NUMERIC(12,2) NOT NULL CHECK (line_total >= 0),
-  currency VARCHAR(3) NOT NULL DEFAULT 'USD',
+  currency VARCHAR(3) NOT NULL DEFAULT 'INR',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
@@ -195,10 +202,10 @@ CREATE POLICY order_items_owner ON order_items
 -- ============ Seed products ============
 INSERT INTO products (sku, slug, name, image, price, currency)
 VALUES
-  ('smoked-peach-01', 'smoked-peach-chipotle', 'Smoked Peach Chipotle', '/images/processed/jar-peach-chipotle-cutout.png', 12.00, 'USD'),
-  ('crushed-pineapple-02', 'crushed-pineapple-sriracha', 'Crushed Pineapple Sriracha', '/images/processed/pineapple-bottle-cutout.png', 12.00, 'USD'),
-  ('crushed-habanero-garlic-03', 'crushed-habanero-garlic', 'Crushed Habanero Garlic', '/images/processed/habanero-bottle-cutout.png', 12.00, 'USD'),
-  ('crushed-cherry-garlic-04', 'crushed-cherry-garlic', 'Crushed Cherry Garlic', '/images/processed/cg4-bottle-cutout.png', 12.00, 'USD')
+  ('smoked-peach-01', 'smoked-peach-chipotle', 'Smoked Peach Chipotle', '/images/processed/jar-peach-chipotle-cutout.png', 200.00, 'INR'),
+  ('crushed-pineapple-02', 'crushed-pineapple-sriracha', 'Crushed Pineapple Sriracha', '/images/processed/pineapple-bottle-cutout.png', 200.00, 'INR'),
+  ('crushed-habanero-garlic-03', 'crushed-habanero-garlic', 'Crushed Habanero Garlic', '/images/processed/habanero-bottle-cutout.png', 200.00, 'INR'),
+  ('crushed-cherry-garlic-04', 'crushed-cherry-garlic', 'Crushed Cherry Garlic', '/images/processed/cg4-bottle-cutout.png', 200.00, 'INR')
 ON CONFLICT (sku) DO UPDATE SET
   name = EXCLUDED.name,
   slug = EXCLUDED.slug,

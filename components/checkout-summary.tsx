@@ -231,7 +231,7 @@ export function CheckoutSummary() {
           Total
         </span>
         <span className="flex items-baseline gap-2">
-          <span className="text-[14px] text-[#adacaa]">USD</span>
+          <span className="text-[14px] text-[#adacaa]">INR</span>
           <span className="checkout-heading text-[20px] font-bold leading-none">
             {formatMoney(totalCents)}
           </span>

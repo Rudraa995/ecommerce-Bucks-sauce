@@ -11,7 +11,7 @@ import { SiteFooter } from "@/components/site-footer";
 export const metadata: Metadata = {
   title: "Shop — Bucks Sauce",
   description:
-    "Shop small-batch Bucks Sauce. Real ingredients, no shortcuts. Build your 3-pack and save $4.",
+    "Shop small-batch Bucks Sauce. Real ingredients, no shortcuts. Build your 3-pack and save ₹50.",
 };
 
 export default function ShopPage() {

@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const ordersRes = await authDatabase.query(
-    `SELECT id, status, currency, subtotal, shipping, total, phone, email, payment_method, created_at
+    `SELECT id, status, currency, subtotal, discount, shipping, total, phone, email, payment_method, created_at
      FROM orders WHERE user_id = $1 ORDER BY created_at DESC`,
     [user.id],
   );
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
   if (ids.length) {
     const itemsRes = await authDatabase.query(
       `SELECT oi.order_id, oi.product_id, p.sku, oi.product_name, oi.quantity,
-              oi.unit_price, oi.line_total, oi.currency, p.image
+              oi.unit_price, oi.discount, oi.line_total, oi.currency, p.image
        FROM order_items oi
        JOIN products p ON p.id = oi.product_id
        WHERE oi.order_id = ANY($1::int[])`,
@@ -43,6 +43,7 @@ export async function GET(request: Request) {
         name: row.product_name,
         quantity: row.quantity,
         unitPrice: Number(row.unit_price),
+        discount: Number(row.discount),
         lineTotal: Number(row.line_total),
         currency: row.currency,
         image: row.image,
@@ -55,6 +56,7 @@ export async function GET(request: Request) {
     status: r.status,
     currency: r.currency,
     subtotal: Number(r.subtotal),
+    discount: Number(r.discount),
     shipping: Number(r.shipping),
     total: Number(r.total),
     phone: r.phone,
@@ -90,6 +92,7 @@ export async function POST(request: Request) {
     name: string;
     unitPrice: number;
     quantity: number;
+    discount: number;
     lineTotal: number;
     currency: string;
   }> = [];
@@ -115,6 +118,7 @@ export async function POST(request: Request) {
       name: product.name,
       unitPrice,
       quantity,
+      discount: 0,
       lineTotal: Math.round(unitPrice * quantity * 100) / 100,
       currency: product.currency,
     });
@@ -124,12 +128,37 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No valid products" }, { status: 400 });
   }
 
+  // Mirror the storefront 3-pack discount exactly (3 bottles save ₹50,
+  // spread evenly per bottle with leftover cents to earlier lines).
+  const PACK_SIZE = 3;
+  const PACK_SAVINGS_CENTS = 5000;
+  const totalQuantity = lines.reduce((sum, l) => sum + l.quantity, 0);
+  const packCount = Math.floor(totalQuantity / PACK_SIZE);
+  const savingsCents = packCount * PACK_SAVINGS_CENTS;
+  if (savingsCents > 0 && totalQuantity > 0) {
+    const baseShare = Math.floor(savingsCents / totalQuantity);
+    let remainder = savingsCents - baseShare * totalQuantity;
+    for (const line of lines) {
+      let lineSavings = baseShare * line.quantity;
+      if (remainder > 0) {
+        const extra = Math.min(remainder, line.quantity);
+        lineSavings += extra;
+        remainder -= extra;
+      }
+      line.discount = lineSavings / 100;
+      line.lineTotal = Math.round((line.lineTotal * 100 - lineSavings)) / 100;
+    }
+  }
+
   const currency = lines[0].currency;
-  const subtotal = Math.round(
-    lines.reduce((sum, l) => sum + l.lineTotal, 0) * 100,
-  ) / 100;
+  const subtotalCents = lines.reduce(
+    (sum, l) => sum + Math.round((l.unitPrice * l.quantity) * 100),
+    0,
+  );
+  const subtotal = subtotalCents / 100;
+  const discount = savingsCents / 100;
   const shipping = 0;
-  const total = Math.round((subtotal + shipping) * 100) / 100;
+  const total = Math.round((subtotalCents - savingsCents) + shipping * 100) / 100;
 
   const client = await authDatabase.connect();
   let orderId = 0;
@@ -137,14 +166,15 @@ export async function POST(request: Request) {
     await client.query("BEGIN");
     const orderRes = await client.query(
       `INSERT INTO orders
-         (user_id, status, currency, subtotal, shipping, total, phone, email,
+         (user_id, status, currency, subtotal, discount, shipping, total, phone, email,
           first_name, last_name, address, apartment, city, state, zip, country, payment_method)
-       VALUES ($1,'pending',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+       VALUES ($1,'pending',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
        RETURNING id`,
       [
         user.id,
         currency,
         subtotal,
+        discount,
         shipping,
         total,
         phone,
@@ -164,14 +194,15 @@ export async function POST(request: Request) {
     for (const line of lines) {
       await client.query(
         `INSERT INTO order_items
-           (order_id, product_id, product_name, quantity, unit_price, line_total, currency)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+           (order_id, product_id, product_name, quantity, unit_price, discount, line_total, currency)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
         [
           orderId,
           line.productId,
           line.name,
           line.quantity,
           line.unitPrice,
+          line.discount,
           line.lineTotal,
           line.currency,
         ],
@@ -189,6 +220,7 @@ export async function POST(request: Request) {
     orderId,
     currency,
     subtotal,
+    discount,
     shipping,
     total,
   });

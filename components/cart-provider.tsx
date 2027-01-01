@@ -58,6 +58,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { user } = useAuth();
   const dbSyncRef = useRef(false);
+  const syncUserIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     try {
@@ -80,6 +81,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   // Sync cart with the database for signed-in users.
   useEffect(() => {
+    // Never carry sync state across accounts.
+    dbSyncRef.current = false;
+    syncUserIdRef.current = null;
     if (!user || !hydrated) return;
     let cancelled = false;
     (async () => {
@@ -98,6 +102,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             body: JSON.stringify({ items }),
           });
         }
+        if (cancelled) return;
+        syncUserIdRef.current = user.id;
         dbSyncRef.current = true;
       } catch {
         // ignore network errors; localStorage remains source of truth
@@ -110,7 +116,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [user?.id, hydrated]);
 
   useEffect(() => {
-    if (!user || !hydrated || !dbSyncRef.current) return;
+    if (
+      !user ||
+      !hydrated ||
+      !dbSyncRef.current ||
+      syncUserIdRef.current !== user.id
+    ) {
+      return;
+    }
     const handle = setTimeout(() => {
       fetch("/api/cart", {
         method: "PUT",
@@ -119,7 +132,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }).catch(() => {});
     }, 400);
     return () => clearTimeout(handle);
-  }, [items, user?.id, hydrated]);
+  }, [items, user, hydrated]);
 
   // Keep open tabs in sync (for example, checkout opened in a new tab while
   // items are still being added or adjusted in the original tab).

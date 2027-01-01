@@ -23,7 +23,8 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     pathname === "/signup" ||
     pathname.startsWith("/login/") ||
     pathname.startsWith("/signup/");
-  const hideSiteChrome = isCheckout || isAuthRoute;
+  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const hideSiteChrome = isCheckout || isAuthRoute || isAdminRoute;
   const [introDone, setIntroDone] = useState(!isHome);
   const [menuOpen, setMenuOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
