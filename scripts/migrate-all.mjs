@@ -311,6 +311,231 @@ ON CONFLICT (sku) DO UPDATE SET
   currency = EXCLUDED.currency,
   updated_at = NOW()
 WHERE products.admin_id IS NULL;
+
+-- ============ Admin modules schema ============
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'pending';
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'orders'::regclass
+      AND conname = 'orders_payment_status_check'
+  ) THEN
+    ALTER TABLE orders ADD CONSTRAINT orders_payment_status_check
+      CHECK (payment_status IN ('pending', 'paid', 'failed', 'refunded'));
+  END IF;
+END $$;
+
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_order_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_payment_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipment_courier TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipment_tracking_number TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipment_shipped_at TIMESTAMPTZ;
+
+-- Replace whichever single-column check constrains orders.status with one
+-- that also allows 'packed'. Safe to rerun.
+DO $$
+DECLARE
+  status_attnum smallint;
+  con record;
+BEGIN
+  SELECT attnum INTO status_attnum
+  FROM pg_attribute
+  WHERE attrelid = 'orders'::regclass
+    AND attname = 'status'
+    AND NOT attisdropped;
+
+  FOR con IN
+    SELECT c.conname
+    FROM pg_constraint c
+    WHERE c.conrelid = 'orders'::regclass
+      AND c.contype = 'c'
+      AND c.conkey = ARRAY[status_attnum]
+  LOOP
+    EXECUTE format('ALTER TABLE orders DROP CONSTRAINT %I', con.conname);
+  END LOOP;
+
+  ALTER TABLE orders ADD CONSTRAINT orders_status_check
+    CHECK (status IN ('pending', 'paid', 'packed', 'shipped', 'delivered', 'cancelled'));
+END $$;
+
+UPDATE orders
+SET payment_status = 'paid'
+WHERE status = 'paid' AND payment_status = 'pending';
+
+CREATE TABLE IF NOT EXISTS order_refunds (
+  id TEXT PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  reason TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_order_refunds_order_id ON order_refunds(order_id);
+
+CREATE TABLE IF NOT EXISTS order_status_history (
+  id SERIAL PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  status TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_order_status_history_order_created
+  ON order_status_history(order_id, created_at);
+
+INSERT INTO order_status_history (order_id, status, created_at)
+SELECT
+  o.id,
+  CASE o.status
+    WHEN 'packed' THEN 'Packed'
+    WHEN 'shipped' THEN 'Shipped'
+    WHEN 'delivered' THEN 'Delivered'
+    WHEN 'cancelled' THEN 'Cancelled'
+    ELSE 'Placed'
+  END,
+  o.created_at
+FROM orders o
+WHERE NOT EXISTS (
+  SELECT 1 FROM order_status_history h WHERE h.order_id = o.id
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  image TEXT,
+  status TEXT NOT NULL DEFAULT 'Active' CHECK (status IN ('Active', 'Hidden')),
+  display_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS enquiries (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL CHECK (type IN ('wholesale', 'contact')),
+  status TEXT NOT NULL DEFAULT 'New' CHECK (status IN ('New', 'Replied', 'Closed')),
+  business_name TEXT,
+  contact_person TEXT,
+  name TEXT,
+  email TEXT,
+  phone TEXT,
+  city TEXT,
+  expected_quantity TEXT,
+  subject TEXT,
+  message TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_enquiries_created_at ON enquiries(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_enquiries_type ON enquiries(type);
+CREATE INDEX IF NOT EXISTS idx_enquiries_status ON enquiries(status);
+
+CREATE TABLE IF NOT EXISTS enquiry_notes (
+  id TEXT PRIMARY KEY,
+  enquiry_id TEXT NOT NULL REFERENCES enquiries(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  admin_name TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_enquiry_notes_enquiry_id ON enquiry_notes(enquiry_id);
+
+CREATE TABLE IF NOT EXISTS subscribers (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  signup_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  source TEXT NOT NULL DEFAULT 'Footer' CHECK (source IN ('Footer', 'Popup', 'Checkout')),
+  status TEXT NOT NULL DEFAULT 'Active' CHECK (status IN ('Active', 'Unsubscribed'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS subscribers_email_lower_idx
+  ON subscribers (lower(email));
+
+CREATE TABLE IF NOT EXISTS store_settings (
+  id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  shipping_charge NUMERIC(12,2) NOT NULL DEFAULT 49,
+  free_shipping_limit NUMERIC(12,2) NOT NULL DEFAULT 499,
+  gst_rate NUMERIC(5,2) NOT NULL DEFAULT 18,
+  prices_include_gst BOOLEAN NOT NULL DEFAULT TRUE,
+  support_email TEXT,
+  support_phone TEXT,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+INSERT INTO store_settings (
+  id, shipping_charge, free_shipping_limit, gst_rate, prices_include_gst,
+  support_email, support_phone
+) VALUES (
+  1, 49, 499, 18, TRUE, 'support@buckssauce.in', '+919876543210'
+)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS admin_roles (
+  role TEXT PRIMARY KEY,
+  permissions JSONB NOT NULL DEFAULT '[]'::jsonb
+);
+INSERT INTO admin_roles (role, permissions) VALUES
+  ('Owner', '["Products","Inventory","Orders","Refunds","Customers","Enquiries","Subscribers","Users","Settings","Reports"]'::jsonb),
+  ('Manager', '["Products","Inventory","Orders","Refunds","Customers","Enquiries","Subscribers"]'::jsonb),
+  ('Staff', '["View/update orders","View/update inventory","View/update enquiries"]'::jsonb)
+ON CONFLICT (role) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS admin_users (
+  id SERIAL PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  role TEXT NOT NULL REFERENCES admin_roles(role),
+  status TEXT NOT NULL DEFAULT 'Active' CHECK (status IN ('Active', 'Inactive')),
+  last_login TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO admin_users (username, name, email, role, status, last_login)
+VALUES (
+  'admin', 'Bucks Sauce Admin', 'admin@buckssauce.in', 'Owner', 'Active',
+  '2027-01-01T09:00:00+05:30'
+)
+ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS inventory_batches (
+  id TEXT PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  batch_number TEXT NOT NULL,
+  manufacture_date DATE NOT NULL,
+  expiry_date DATE NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  remaining INTEGER NOT NULL CHECK (remaining >= 0),
+  cost_per_bottle NUMERIC(12,2) NOT NULL DEFAULT 0,
+  supplier TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_inventory_batches_product_id ON inventory_batches(product_id);
+
+CREATE TABLE IF NOT EXISTS inventory_history (
+  id TEXT PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  product_name TEXT NOT NULL,
+  batch_id TEXT REFERENCES inventory_batches(id) ON DELETE SET NULL,
+  batch_number TEXT,
+  type TEXT NOT NULL CHECK (type IN ('restock', 'sale', 'return', 'adjustment')),
+  change INTEGER NOT NULL,
+  stock_before INTEGER NOT NULL,
+  stock_after INTEGER NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  order_number TEXT,
+  admin_name TEXT NOT NULL DEFAULT 'Admin',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_inventory_history_product_id ON inventory_history(product_id);
+CREATE INDEX IF NOT EXISTS idx_inventory_history_created_at ON inventory_history(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS admin_notifications (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL CHECK (type IN ('order', 'stock', 'payment', 'cancelled')),
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  read BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE INDEX IF NOT EXISTS idx_admin_notifications_created_at ON admin_notifications(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_notifications_read ON admin_notifications(read);
 `;
 
 const run = async () => {
