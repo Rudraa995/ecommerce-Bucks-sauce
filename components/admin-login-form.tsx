@@ -1,18 +1,10 @@
 "use client";
 
+import { faCircleExclamation, faArrowRight, faCircleCheck, faEye, faEyeSlash, faKey, faSpinner, faLock, faUser } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  KeyRound,
-  LoaderCircle,
-  Lock,
-  User,
-} from "lucide-react";
 import { loginAdmin } from "@/lib/admin-auth";
 import { cn } from "@/lib/utils";
 
@@ -94,9 +86,8 @@ export function AdminLoginForm() {
           id="admin-login-error"
           className="mb-5 flex items-start gap-3 rounded-[10px] border border-[#B3261E]/60 bg-[#B3261E]/12 px-4 py-3 text-[14px] leading-[1.45] text-[#f4b3ae]"
         >
-          <AlertCircle
+          <FontAwesomeIcon icon={faCircleExclamation}
             aria-hidden="true"
-            strokeWidth={1.9}
             className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#e05248]"
           />
           <span>{formError}</span>
@@ -109,9 +100,8 @@ export function AdminLoginForm() {
           aria-live="polite"
           className="mb-5 flex items-start gap-3 rounded-[10px] border border-[#2F6B3A]/70 bg-[#2F6B3A]/15 px-4 py-3 text-[14px] leading-[1.45] text-[#b9dfbf]"
         >
-          <CheckCircle2
+          <FontAwesomeIcon icon={faCircleCheck}
             aria-hidden="true"
-            strokeWidth={1.9}
             className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#74bc7f]"
           />
           <span>Authenticated. Opening your admin dashboard…</span>
@@ -124,9 +114,8 @@ export function AdminLoginForm() {
           aria-live="polite"
           className="mb-5 flex items-start gap-3 rounded-[10px] border border-[#E3A018]/50 bg-[#E3A018]/10 px-4 py-3 text-[14px] leading-[1.45] text-[#f0d9a8]"
         >
-          <KeyRound
+          <FontAwesomeIcon icon={faKey}
             aria-hidden="true"
-            strokeWidth={1.9}
             className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#E3A018]"
           />
           <span>{forgotNotice}</span>
@@ -141,9 +130,8 @@ export function AdminLoginForm() {
           Username
         </label>
         <div className="relative">
-          <User
+          <FontAwesomeIcon icon={faUser}
             aria-hidden="true"
-            strokeWidth={1.8}
             className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8f8374]"
           />
           <input
@@ -191,9 +179,8 @@ export function AdminLoginForm() {
           Password
         </label>
         <div className="relative">
-          <Lock
+          <FontAwesomeIcon icon={faLock}
             aria-hidden="true"
-            strokeWidth={1.8}
             className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8f8374]"
           />
           <input
@@ -229,9 +216,9 @@ export function AdminLoginForm() {
             className="admin-password-toggle"
           >
             {showPassword ? (
-              <EyeOff aria-hidden="true" strokeWidth={1.8} className="h-[18px] w-[18px]" />
+              <FontAwesomeIcon icon={faEyeSlash} aria-hidden="true" className="h-[18px] w-[18px]" />
             ) : (
-              <Eye aria-hidden="true" strokeWidth={1.8} className="h-[18px] w-[18px]" />
+              <FontAwesomeIcon icon={faEye} aria-hidden="true" className="h-[18px] w-[18px]" />
             )}
           </button>
         </div>
@@ -270,12 +257,12 @@ export function AdminLoginForm() {
       <button type="submit" disabled={busy} className="admin-btn-primary mt-6">
         {signedIn ? (
           <>
-            <CheckCircle2 aria-hidden="true" className="h-[19px] w-[19px]" />
+            <FontAwesomeIcon icon={faCircleCheck} aria-hidden="true" className="h-[19px] w-[19px]" />
             <span>Signed in</span>
           </>
         ) : submitting ? (
           <>
-            <LoaderCircle
+            <FontAwesomeIcon icon={faSpinner}
               aria-hidden="true"
               className="h-[19px] w-[19px] animate-spin"
             />
@@ -284,9 +271,8 @@ export function AdminLoginForm() {
         ) : (
           <>
             <span>Sign in to admin</span>
-            <ArrowRight
+            <FontAwesomeIcon icon={faArrowRight}
               aria-hidden="true"
-              strokeWidth={2}
               className="h-[18px] w-[18px]"
             />
           </>

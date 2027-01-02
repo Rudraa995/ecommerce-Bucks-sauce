@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { animate, motion } from "framer-motion";

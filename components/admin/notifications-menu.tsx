@@ -1,15 +1,11 @@
 "use client";
 
+
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { faTriangleExclamation, faBell, faCheckDouble, faCircleCheck, faBagShopping, faCircleXmark } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import { useEffect, useMemo, useState } from "react";
-import {
-  Bell,
-  CheckCheck,
-  CheckCircle2,
-  ShoppingBag,
-  TriangleAlert,
-  XCircle,
-  type LucideIcon,
-} from "lucide-react";
 import {
   getDefaultNotifications,
   loadAdminNotifications,
@@ -21,22 +17,22 @@ import { cn } from "@/lib/utils";
 
 const NOTIFICATION_STYLES: Record<
   NotificationType,
-  { icon: LucideIcon; iconWrap: string }
+  { icon: IconDefinition; iconWrap: string }
 > = {
   order: {
-    icon: ShoppingBag,
-    iconWrap: "bg-[#EEF5EF] text-[#2F6B3A]",
+    icon: faBagShopping,
+    iconWrap: "bg-[#EEF5EF] text-[var(--admin-green)]",
   },
   stock: {
-    icon: TriangleAlert,
+    icon: faTriangleExclamation,
     iconWrap: "bg-[#FDF3DC] text-[#A66B00]",
   },
   payment: {
-    icon: CheckCircle2,
-    iconWrap: "bg-[#EEF5EF] text-[#2F6B3A]",
+    icon: faCircleCheck,
+    iconWrap: "bg-[#EEF5EF] text-[var(--admin-green)]",
   },
   cancelled: {
-    icon: XCircle,
+    icon: faCircleXmark,
     iconWrap: "bg-[#FBEAE8] text-[#B3261E]",
   },
 };
@@ -92,9 +88,9 @@ export function NotificationsMenu() {
         }
         aria-haspopup="menu"
         aria-expanded={open}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#E5DFD5] bg-white text-[#4A4339] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] sm:h-10 sm:w-10"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] sm:h-10 sm:w-10"
       >
-        <Bell aria-hidden="true" strokeWidth={1.9} className="h-[17px] w-[17px]" />
+        <FontAwesomeIcon icon={faBell} aria-hidden="true" className="h-[17px] w-[17px]" />
         {unread.length > 0 && (
           <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#B3261E] px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white">
             {unread.length > 9 ? "9+" : unread.length}
@@ -106,11 +102,11 @@ export function NotificationsMenu() {
         <div
           role="menu"
           aria-label="Notifications"
-          className="absolute right-0 top-[calc(100%+10px)] z-50 w-[340px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-[#E7E2D8] bg-white shadow-[0_18px_48px_rgba(35,27,15,0.14)]"
+          className="absolute right-0 top-[calc(100%+10px)] z-50 w-[340px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] shadow-[0_18px_48px_rgba(35,27,15,0.14)]"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-[#EFEBE2] px-4 py-3.5">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--admin-border)] px-4 py-3.5">
             <div className="flex items-center gap-2">
-              <p className="text-[14px] font-semibold text-[#2A251E]">
+              <p className="text-[14px] font-semibold text-[var(--admin-text)]">
                 Notifications
               </p>
               {unread.length > 0 && (
@@ -131,17 +127,16 @@ export function NotificationsMenu() {
 
           {unread.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-10 text-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EEF5EF] text-[#2F6B3A]">
-                <CheckCheck
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EEF5EF] text-[var(--admin-green)]">
+                <FontAwesomeIcon icon={faCheckDouble}
                   aria-hidden="true"
-                  strokeWidth={1.8}
                   className="h-5 w-5"
                 />
               </span>
-              <p className="mt-3 text-[13.5px] font-semibold text-[#2A251E]">
+              <p className="mt-3 text-[13.5px] font-semibold text-[var(--admin-text)]">
                 You&apos;re all caught up
               </p>
-              <p className="mt-1 text-[12.5px] leading-[1.5] text-[#8A8378]">
+              <p className="mt-1 text-[12.5px] leading-[1.5] text-[var(--admin-muted)]">
                 No unread notifications right now.
               </p>
             </div>
@@ -165,15 +160,14 @@ export function NotificationsMenu() {
                           style.iconWrap,
                         )}
                       >
-                        <Icon
+                        <FontAwesomeIcon icon={Icon}
                           aria-hidden="true"
-                          strokeWidth={1.8}
                           className="h-[15px] w-[15px]"
                         />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-start justify-between gap-2">
-                          <span className="text-[13px] font-medium leading-[1.4] text-[#2A251E]">
+                          <span className="text-[13px] font-medium leading-[1.4] text-[var(--admin-text)]">
                             {notification.title}
                           </span>
                           <span
@@ -181,10 +175,10 @@ export function NotificationsMenu() {
                             className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E3A018]"
                           />
                         </span>
-                        <span className="mt-1 block text-[12px] leading-[1.5] text-[#7A7368]">
+                        <span className="mt-1 block text-[12px] leading-[1.5] text-[var(--admin-muted)]">
                           {notification.message}
                         </span>
-                        <span className="mt-1.5 block text-[11px] text-[#A39B8F]">
+                        <span className="mt-1.5 block text-[11px] text-[var(--admin-muted)]">
                           {notification.date} · {notification.time}
                         </span>
                       </span>
@@ -195,8 +189,8 @@ export function NotificationsMenu() {
             </ul>
           )}
 
-          <div className="border-t border-[#EFEBE2] bg-[#FBFAF7] px-4 py-2.5 text-[11px] text-[#9A9286]">
-            Saved on this device for the demo.
+          <div className="border-t border-[var(--admin-border)] bg-[var(--admin-table-header)] px-4 py-2.5 text-[11px] text-[var(--admin-muted)]">
+            Saved on this device.
           </div>
         </div>
       )}

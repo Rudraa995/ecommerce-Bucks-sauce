@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useEffect, useRef, useState } from "react";
 
 const REVIEWS_TITLE = "REVIEWS".split("");

@@ -1,7 +1,10 @@
 "use client";
 
+
+import { faCopy, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import { useEffect, useState } from "react";
-import { Copy, X } from "lucide-react";
 import { refundPayment } from "@/lib/admin/payments/payments-service";
 import type { Payment } from "@/lib/admin/payments/types";
 import { useToast } from "@/components/admin/orders/toast-provider";
@@ -89,79 +92,79 @@ export function PaymentDrawer({
         onClick={onClose}
         className="absolute inset-0 bg-black/45"
       />
-      <aside className="absolute right-0 top-0 h-full w-full max-w-[480px] overflow-y-auto border-l border-[#E7E2D8] bg-white shadow-[0_24px_64px_rgba(35,27,15,0.22)]">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#EFEBE2] bg-white px-5 py-4">
+      <aside className="absolute right-0 top-0 h-full w-full max-w-[480px] overflow-y-auto border-l border-[var(--admin-border)] bg-[var(--admin-card)] shadow-[0_24px_64px_rgba(35,27,15,0.22)]">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--admin-border)] bg-[var(--admin-card)] px-5 py-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8A8378]">Payment details</p>
-            <p className="mt-0.5 font-mono text-[13px] font-semibold text-[#2A251E]">{payment.paymentId}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--admin-muted)]">Payment details</p>
+            <p className="mt-0.5 font-mono text-[13px] font-semibold text-[var(--admin-text)]">{payment.paymentId}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#E5DFD5] bg-white text-[#4A4339] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-card)] text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
           >
-            <X aria-hidden="true" className="h-4 w-4" />
+            <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
         <div className="space-y-6 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <PaymentStatusBadge status={payment.status} />
-            <span className="text-[12px] text-[#7A7368]">{payment.method}</span>
+            <span className="text-[12px] text-[var(--admin-muted)]">{payment.method}</span>
           </div>
 
           <section>
-            <h3 className="text-[12.5px] font-semibold text-[#2A251E]">Payment IDs</h3>
+            <h3 className="text-[12.5px] font-semibold text-[var(--admin-text)]">Payment IDs</h3>
             <div className="mt-3 space-y-2">
               {[
                 { label: "Payment ID", value: payment.paymentId },
                 { label: "Razorpay order ID", value: payment.razorpayOrderId },
               ].map((row) => (
-                <div key={row.label} className="flex items-center justify-between gap-3 rounded-lg border border-[#ECE7DE] bg-[#FAF8F4] px-3 py-2">
+                <div key={row.label} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-table-header)] px-3 py-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-[#8A8378]">{row.label}</p>
-                    <p className="mt-0.5 truncate font-mono text-[12px] text-[#2A251E]">{row.value ?? "—"}</p>
+                    <p className="text-[11px] font-medium text-[var(--admin-muted)]">{row.label}</p>
+                    <p className="mt-0.5 truncate font-mono text-[12px] text-[var(--admin-text)]">{row.value ?? "—"}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => row.value && copyValue(row.value, row.label)}
                     disabled={!row.value}
                     aria-label={`Copy ${row.label}`}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[#E5DFD5] bg-white text-[#4A4339] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-card)] text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <Copy aria-hidden="true" className="h-3.5 w-3.5" />
+                    <FontAwesomeIcon icon={faCopy} aria-hidden="true" className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
-              {copied && <p className="text-[11px] text-[#2F6B3A]">{copied} copied</p>}
+              {copied && <p className="text-[11px] text-[var(--admin-green)]">{copied} copied</p>}
             </div>
           </section>
 
           <section>
-            <h3 className="text-[12.5px] font-semibold text-[#2A251E]">Amount breakdown</h3>
+            <h3 className="text-[12.5px] font-semibold text-[var(--admin-text)]">Amount breakdown</h3>
             <dl className="mt-3 space-y-2 text-[13px]">
-              <div className="flex justify-between text-[#5B5348]"><span>Amount</span><span className="tabular-nums font-medium text-[#2A251E]">{formatINR(payment.amount)}</span></div>
-              <div className="flex justify-between text-[#5B5348]"><span>Gateway fee</span><span className="tabular-nums">−{formatINR(payment.gatewayFee)}</span></div>
-              <div className="flex justify-between text-[#5B5348]"><span>GST on fee</span><span className="tabular-nums">−{formatINR(payment.gstOnFee)}</span></div>
-              <div className="flex justify-between border-t border-[#E7E2D8] pt-2 text-[14px] font-semibold text-[#1F1A14]"><span>Net amount</span><span className="tabular-nums">{formatINR(payment.netAmount)}</span></div>
+              <div className="flex justify-between text-[var(--admin-text)]"><span>Amount</span><span className="tabular-nums font-medium text-[var(--admin-text)]">{formatINR(payment.amount)}</span></div>
+              <div className="flex justify-between text-[var(--admin-text)]"><span>Gateway fee</span><span className="tabular-nums">−{formatINR(payment.gatewayFee)}</span></div>
+              <div className="flex justify-between text-[var(--admin-text)]"><span>GST on fee</span><span className="tabular-nums">−{formatINR(payment.gstOnFee)}</span></div>
+              <div className="flex justify-between border-t border-[var(--admin-border)] pt-2 text-[14px] font-semibold text-[var(--admin-text)]"><span>Net amount</span><span className="tabular-nums">{formatINR(payment.netAmount)}</span></div>
             </dl>
           </section>
 
           <section>
-            <h3 className="text-[12.5px] font-semibold text-[#2A251E]">Method details</h3>
-            <div className="mt-3 rounded-xl border border-[#ECE7DE] bg-[#FAF8F4] p-4 text-[13px]">
-              {payment.method === "UPI" && <p className="text-[#2A251E]">UPI ID: <span className="font-medium">{payment.upiId}</span></p>}
-              {payment.method === "Card" && <p className="text-[#2A251E]">{payment.cardNetwork} ending in <span className="font-mono font-medium">{payment.cardLast4}</span></p>}
-              {payment.method === "Netbanking" && <p className="text-[#2A251E]">Bank: <span className="font-medium">{payment.bankName}</span></p>}
-              {payment.method === "Wallet" && <p className="text-[#2A251E]">Wallet: <span className="font-medium">{payment.walletName}</span></p>}
+            <h3 className="text-[12.5px] font-semibold text-[var(--admin-text)]">Method details</h3>
+            <div className="mt-3 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-table-header)] p-4 text-[13px]">
+              {payment.method === "UPI" && <p className="text-[var(--admin-text)]">UPI ID: <span className="font-medium">{payment.upiId}</span></p>}
+              {payment.method === "Card" && <p className="text-[var(--admin-text)]">{payment.cardNetwork} ending in <span className="font-mono font-medium">{payment.cardLast4}</span></p>}
+              {payment.method === "Netbanking" && <p className="text-[var(--admin-text)]">Bank: <span className="font-medium">{payment.bankName}</span></p>}
+              {payment.method === "Wallet" && <p className="text-[var(--admin-text)]">Wallet: <span className="font-medium">{payment.walletName}</span></p>}
             </div>
           </section>
 
           <section>
-            <h3 className="text-[12.5px] font-semibold text-[#2A251E]">Customer</h3>
-            <div className="mt-3 space-y-1 text-[13px] text-[#5B5348]">
-              <p className="font-medium text-[#2A251E]">{payment.customerName}</p>
+            <h3 className="text-[12.5px] font-semibold text-[var(--admin-text)]">Customer</h3>
+            <div className="mt-3 space-y-1 text-[13px] text-[var(--admin-text)]">
+              <p className="font-medium text-[var(--admin-text)]">{payment.customerName}</p>
               <p>{payment.customerEmail}</p>
               <p>{payment.customerPhone}</p>
               <a href={`/admin/orders/${payment.orderId}`} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#8A5A00] hover:text-[#5A3A00]">
@@ -179,15 +182,15 @@ export function PaymentDrawer({
 
           {payment.refunds.length > 0 && (
             <section>
-              <h3 className="text-[12.5px] font-semibold text-[#2A251E]">Refund history</h3>
-              <ul className="mt-3 space-y-2 text-[12.5px] text-[#5B5348]">
+              <h3 className="text-[12.5px] font-semibold text-[var(--admin-text)]">Refund history</h3>
+              <ul className="mt-3 space-y-2 text-[12.5px] text-[var(--admin-text)]">
                 {payment.refunds.map((refund) => (
-                  <li key={refund.id} className="rounded-lg border border-[#ECE7DE] bg-[#FAF8F4] p-3">
+                  <li key={refund.id} className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-table-header)] p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-[#2A251E]">{formatINR(refund.amount)}</span>
-                      <span className="text-[11px] text-[#9A9286]">{formatDateTime(refund.createdAt)}</span>
+                      <span className="font-medium text-[var(--admin-text)]">{formatINR(refund.amount)}</span>
+                      <span className="text-[11px] text-[var(--admin-muted)]">{formatDateTime(refund.createdAt)}</span>
                     </div>
-                    <p className="mt-1 text-[#7A7368]">{refund.reason}</p>
+                    <p className="mt-1 text-[var(--admin-muted)]">{refund.reason}</p>
                   </li>
                 ))}
               </ul>
@@ -195,14 +198,14 @@ export function PaymentDrawer({
           )}
 
           <section>
-            <h3 className="text-[12.5px] font-semibold text-[#2A251E]">Timeline</h3>
+            <h3 className="text-[12.5px] font-semibold text-[var(--admin-text)]">Timeline</h3>
             <ol className="mt-3 space-y-3">
               {payment.timeline.map((entry, index) => (
                 <li key={`${entry.status}-${index}`} className="flex items-start gap-3">
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#2F6B3A]" />
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--admin-green)]" />
                   <div>
-                    <p className="text-[13px] font-medium text-[#2A251E]">{entry.status}</p>
-                    <p className="text-[11px] text-[#9A9286]">{formatDateTime(entry.at)}</p>
+                    <p className="text-[13px] font-medium text-[var(--admin-text)]">{entry.status}</p>
+                    <p className="text-[11px] text-[var(--admin-muted)]">{formatDateTime(entry.at)}</p>
                   </div>
                 </li>
               ))}
@@ -210,7 +213,7 @@ export function PaymentDrawer({
           </section>
 
           {canRefund && (
-            <section className="rounded-2xl border border-[#E8E3DA] bg-[#FAF8F4] p-4">
+            <section className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-table-header)] p-4">
               {!refundOpen ? (
                 <button
                   type="button"
@@ -224,11 +227,11 @@ export function PaymentDrawer({
                 </button>
               ) : (
                 <form onSubmit={handleRefund} className="space-y-3">
-                  <p className="text-[12.5px] text-[#7A7368]">
+                  <p className="text-[12.5px] text-[var(--admin-muted)]">
                     Remaining balance: {formatINR(remaining)}
                   </p>
                   <label className="block">
-                    <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Amount (₹)</span>
+                    <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Amount (₹)</span>
                     <input
                       type="number"
                       min="0.01"
@@ -241,7 +244,7 @@ export function PaymentDrawer({
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Reason</span>
+                    <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Reason</span>
                     <textarea
                       value={refundReason}
                       onChange={(event) => setRefundReason(event.target.value)}
@@ -255,7 +258,7 @@ export function PaymentDrawer({
                     <button
                       type="button"
                       onClick={() => setRefundOpen(false)}
-                      className="inline-flex h-9 items-center rounded-[10px] border border-[#E5DFD5] bg-white px-3.5 text-[12.5px] font-medium text-[#3E382F] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+                      className="inline-flex h-9 items-center rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3.5 text-[12.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
                     >
                       Cancel
                     </button>

@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useRequireAuth } from "@/components/auth-provider";

@@ -2,10 +2,10 @@ import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/lib/admin/orders/types";
 
 const STYLES: Record<OrderStatus, { badge: string; dot: string }> = {
-  Placed: { badge: "bg-[#FDF3DC] text-[#7A5000]", dot: "bg-[#D98E0D]" },
+  Placed: { badge: "bg-[#FDF3DC] text-[#7A5000]", dot: "bg-[var(--admin-accent-fill)]" },
   Packed: { badge: "bg-[#F1EDFA] text-[#563A9B]", dot: "bg-[#7C5CBF]" },
   Shipped: { badge: "bg-[#E8F4F5] text-[#1E5A64]", dot: "bg-[#2F7D8C]" },
-  Delivered: { badge: "bg-[#E9F3EA] text-[#23572D]", dot: "bg-[#2F6B3A]" },
+  Delivered: { badge: "bg-[#E9F3EA] text-[#23572D]", dot: "bg-[var(--admin-green)]" },
   Cancelled: { badge: "bg-[#FBEAE8] text-[#8A1E17]", dot: "bg-[#B3261E]" },
 };
 

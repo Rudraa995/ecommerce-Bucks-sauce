@@ -13,10 +13,12 @@ export type PaymentMethod =
   | "Credit Card"
   | "Debit Card"
   | "Net Banking"
+  | "Wallet"
   | "Cash on Delivery";
 
 export type AdminOrder = {
   id: string;
+  detailHref?: string;
   customerName: string;
   customerEmail: string;
   /** ISO timestamp in IST. */
@@ -38,6 +40,7 @@ export type AdminProduct = {
   unitsSold: number;
   revenue: number;
   stock: number;
+  lowStockLimit?: number;
   active: boolean;
 };
 

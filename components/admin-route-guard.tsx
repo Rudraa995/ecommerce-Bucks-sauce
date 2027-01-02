@@ -1,8 +1,10 @@
 "use client";
 
+import { faSpinner } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle } from "lucide-react";
 import { getAdminSession } from "@/lib/admin-auth";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +60,7 @@ export function AdminRouteGuard({
           aria-live="polite"
           className="flex flex-col items-center gap-4 text-center"
         >
-          <LoaderCircle
+          <FontAwesomeIcon icon={faSpinner}
             aria-hidden="true"
             className="h-7 w-7 animate-spin text-[#E3A018]"
           />

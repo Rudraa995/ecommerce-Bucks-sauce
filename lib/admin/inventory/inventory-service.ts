@@ -1,7 +1,11 @@
-import { MOCK_PRODUCTS } from "../products/mock-products";
 import type { AdminProduct } from "../products/types";
 import { getOrders } from "../orders/orders-service";
-import { updateProductStock, updateProductLowStockLimit } from "../products/products-service";
+import {
+  getProduct,
+  getProducts,
+  updateProductStock,
+  updateProductLowStockLimit,
+} from "../products/products-service";
 import type {
   AddStockInput,
   AdjustStockInput,
@@ -34,8 +38,8 @@ function makeId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function findProduct(productId: string): AdminProduct | undefined {
-  return MOCK_PRODUCTS.find((p) => p.id === productId);
+async function findProduct(productId: string): Promise<AdminProduct | null> {
+  return getProduct(productId);
 }
 
 function computeReserved(productId: string): number {
@@ -62,21 +66,11 @@ let cachedOrders: any[] = [];
 
 async function refreshOrders() {
   try {
-    cachedOrders = await getOrders({});
+    cachedOrders = (await getOrders({ pageSize: 1000 })).orders;
   } catch {
     cachedOrders = [];
   }
 }
-
-function init() {
-  for (const p of MOCK_PRODUCTS) {
-    onHandMap.set(p.id, p.stock);
-    lowLimitMap.set(p.id, p.lowStockLimit);
-    costMap.set(p.id, Math.round(p.price * 0.6));
-    lastUpdatedMap.set(p.id, p.updatedAt);
-  }
-}
-init();
 
 function statusFor(available: number, lowLimit: number): InventoryStatus {
   if (available <= 0) return "out";
@@ -84,26 +78,24 @@ function statusFor(available: number, lowLimit: number): InventoryStatus {
   return "in";
 }
 
-function ensureInit() {
-  if (onHandMap.size === 0) init();
-}
-
 export async function getInventory(filters: InventoryFilters = {}) {
-  if (batches.length === 0) await seedDemoData();
   await delay();
   await refreshOrders();
-  ensureInit();
   const { search = "", status = "All" } = filters;
   const q = search.trim().toLowerCase();
+  const products = await getProducts({});
   const result: InventoryItem[] = [];
-  for (const p of MOCK_PRODUCTS) {
-    const onHand = onHandMap.get(p.id) ?? p.stock;
+  for (const p of products) {
+    if (!costMap.has(p.id)) costMap.set(p.id, Math.round(p.price * 0.6));
+    const onHand = p.stock;
+    onHandMap.set(p.id, onHand);
+    lowLimitMap.set(p.id, p.lowStockLimit);
     const reserved = computeReserved(p.id);
     const expiredRemaining = batches
       .filter((b) => b.productId === p.id && new Date(b.expiryDate) < new Date())
       .reduce((s, b) => s + b.remaining, 0);
     const available = Math.max(0, onHand - reserved - expiredRemaining);
-    const lowLimit = lowLimitMap.get(p.id) ?? p.lowStockLimit;
+    const lowLimit = p.lowStockLimit;
     const st = statusFor(available, lowLimit);
     if (status !== "All" && st !== status) continue;
     if (q && !p.name.toLowerCase().includes(q) && !p.sku.toLowerCase().includes(q)) continue;
@@ -128,7 +120,6 @@ export async function getInventory(filters: InventoryFilters = {}) {
 export async function addStock(input: AddStockInput) {
   await delay();
   await refreshOrders();
-  ensureInit();
   if (!Number.isInteger(input.quantity) || input.quantity <= 0) throw new Error("Quantity must be a positive whole number.");
   if (!input.batchNumber.trim()) throw new Error("Batch number is required.");
   if (!input.supplier.trim()) throw new Error("Supplier is required.");
@@ -137,7 +128,7 @@ export async function addStock(input: AddStockInput) {
   const exp = new Date(input.expiryDate);
   if (isNaN(mfg.getTime()) || isNaN(exp.getTime())) throw new Error("Invalid dates.");
   if (exp <= mfg) throw new Error("Expiry must be after manufacture date.");
-  const product = findProduct(input.productId);
+  const product = await findProduct(input.productId);
   if (!product) throw new Error("Product not found.");
 
   const batch: StockBatch = {
@@ -155,7 +146,7 @@ export async function addStock(input: AddStockInput) {
   };
   batches = [batch, ...batches];
 
-  const before = onHandMap.get(input.productId) ?? 0;
+  const before = product.stock;
   const after = before + input.quantity;
   onHandMap.set(input.productId, after);
   costMap.set(input.productId, input.costPerBottle);
@@ -188,14 +179,13 @@ export async function addStock(input: AddStockInput) {
 export async function adjustStock(input: AdjustStockInput) {
   await delay();
   await refreshOrders();
-  ensureInit();
   if (!Number.isInteger(input.quantity) || input.quantity <= 0) throw new Error("Quantity must be a positive whole number.");
-  const product = findProduct(input.productId);
+  const product = await findProduct(input.productId);
   if (!product) throw new Error("Product not found.");
   const batch = batches.find((b) => b.id === input.batchId && b.productId === input.productId);
   if (!batch) throw new Error("Batch not found.");
 
-  const onHand = onHandMap.get(input.productId) ?? 0;
+  const onHand = product.stock;
   let change = 0;
   let newRemaining = batch.remaining;
   if (input.direction === "add") {
@@ -244,11 +234,10 @@ export async function adjustStock(input: AdjustStockInput) {
 
 export async function updateLowStockLimit(input: { productId: string; lowStockLimit: number }) {
   await delay();
-  ensureInit();
   if (!Number.isInteger(input.lowStockLimit) || input.lowStockLimit < 0) {
     throw new Error("Low-stock limit must be a whole number of 0 or more.");
   }
-  const product = findProduct(input.productId);
+  const product = await findProduct(input.productId);
   if (!product) throw new Error("Product not found.");
   lowLimitMap.set(input.productId, input.lowStockLimit);
   lastUpdatedMap.set(input.productId, new Date().toISOString());
@@ -292,72 +281,4 @@ export async function getBatches(filters: BatchFilters = {}) {
     });
   }
   return result.sort((a, b) => new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime());
-}
-
-// helper to seed some batches/history for demo
-export async function seedDemoData() {
-  await delay(0);
-  if (batches.length > 0) return;
-  const now = new Date();
-  const mkDate = (d: number) => new Date(now.getTime() + d * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const mfg = mkDate(-60);
-  const seeds: Array<{ pid: string; qty: number; batch: string; expiry: number; cost: number }> = [
-    { pid: "smoked-peach-01", qty: 24, batch: "B-PEACH-001", expiry: 120, cost: 120 },
-    { pid: "crushed-pineapple-02", qty: 8, batch: "B-PINE-001", expiry: 20, cost: 110 },
-    { pid: "crushed-cherry-garlic-04", qty: 15, batch: "B-CHERRY-001", expiry: 45, cost: 105 },
-  ];
-  for (const s of seeds) {
-    const product = findProduct(s.pid);
-    if (!product) continue;
-    const batch: StockBatch = {
-      id: makeId("batch"),
-      productId: s.pid,
-      productName: product.name,
-      batchNumber: s.batch,
-      manufactureDate: mfg,
-      expiryDate: mkDate(s.expiry),
-      quantity: s.qty,
-      remaining: s.qty,
-      costPerBottle: s.cost,
-      supplier: "Doug's Kitchen",
-      createdAt: new Date().toISOString(),
-    };
-    batches = [batch, ...batches];
-    costMap.set(s.pid, s.cost);
-    history = [
-      {
-        id: makeId("hist"),
-        createdAt: new Date().toISOString(),
-        productId: s.pid,
-        productName: product.name,
-        batchId: batch.id,
-        batchNumber: batch.batchNumber,
-        type: "restock",
-        change: s.qty,
-        stockBefore: 0,
-        stockAfter: s.qty,
-        reason: "Initial stock",
-        orderNumber: null,
-        adminName: "Admin",
-      },
-      ...history,
-    ];
-  }
-  // expired demo batch (fully consumed)
-  batches = [
-    {
-      id: makeId("batch"),
-      productId: "crushed-habanero-garlic-03",
-      productName: "Crushed Habanero Garlic",
-      batchNumber: "B-HAB-EXPIRED",
-      manufactureDate: mkDate(-120),
-      expiryDate: mkDate(-10),
-      quantity: 5,
-      remaining: 0,
-      costPerBottle: 115,
-      supplier: "Doug's Kitchen",
-      createdAt: new Date().toISOString(),
-    },
-    ...batches,
-  ];
 }

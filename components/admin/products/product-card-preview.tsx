@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { formatINR } from "@/lib/admin/format";
 import type { ProductFormInput } from "@/lib/admin/products/types";
 
@@ -18,6 +19,7 @@ export function ProductCardPreview({ input }: { input: ProductFormInput }) {
             alt={input.name || "Product preview"}
             width={220}
             height={220}
+            unoptimized
             className="h-auto max-h-[78%] w-auto object-contain drop-shadow-[0_18px_30px_rgba(0,0,0,0.45)]"
           />
         ) : (
@@ -55,7 +57,7 @@ export function ProductCardPreview({ input }: { input: ProductFormInput }) {
             {labels.map((label) => (
               <span
                 key={label}
-                className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[10.5px] font-medium text-white/85"
+                className="rounded-full border border-white/15 bg-[var(--admin-card)]/10 px-2.5 py-1 text-[10.5px] font-medium text-white/85"
               >
                 {label}
               </span>

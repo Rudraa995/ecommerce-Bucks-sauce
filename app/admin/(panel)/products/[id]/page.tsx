@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ProductForm } from "@/components/admin/products/product-form";
@@ -55,23 +56,23 @@ export default function EditProductPage() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-48 animate-pulse rounded bg-[#F1EDE5]" />
-        <div className="h-64 animate-pulse rounded-2xl bg-[#F1EDE5]" />
+        <div className="h-8 w-48 animate-pulse rounded bg-[var(--admin-row-hover)]" />
+        <div className="h-64 animate-pulse rounded-2xl bg-[var(--admin-row-hover)]" />
       </div>
     );
   }
 
   if (notFound || !product) {
     return (
-      <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCD5C8] bg-white px-6 py-14 text-center">
-        <p className="text-[18px] font-semibold text-[#2A251E]">Product not found</p>
-        <p className="mt-2 text-[13px] text-[#8A8378]">
+      <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-card)] px-6 py-14 text-center">
+        <p className="text-[18px] font-semibold text-[var(--admin-text)]">Product not found</p>
+        <p className="mt-2 text-[13px] text-[var(--admin-muted)]">
           We couldn&apos;t find a product with that ID.
         </p>
         <button
           type="button"
           onClick={() => router.push("/admin/products")}
-          className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[#E5DFD5] bg-white px-3.5 text-[12.5px] font-medium text-[#3E382F] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+          className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3.5 text-[12.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
         >
           Back to products
         </button>
@@ -82,10 +83,10 @@ export default function EditProductPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[#1F1A14] sm:text-[27px]">
+        <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[var(--admin-text)] sm:text-[27px]">
           Edit product
         </h1>
-        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[#7A7368]">
+        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[var(--admin-muted)]">
           Update {product.name}.
         </p>
       </div>

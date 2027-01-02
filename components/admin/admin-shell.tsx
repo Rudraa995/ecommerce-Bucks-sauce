@@ -1,9 +1,11 @@
 "use client";
 
+
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { AdminThemeProvider } from "@/components/admin/theme-provider";
 import { cn } from "@/lib/utils";
 
 const SIDEBAR_STORAGE_KEY = "bucks-admin-sidebar-collapsed";
@@ -66,7 +68,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const closeMobileSidebar = useCallback(() => setMobileOpen(false), []);
 
   return (
-    <div className="admin-shell min-h-svh bg-[#F5F4F0] text-[#2A251E]">
+    <AdminThemeProvider>
+      <div className="admin-shell min-h-svh bg-[var(--admin-bg)] text-[var(--admin-text)]">
       <div className="print:hidden">
         <AdminSidebar
           collapsed={collapsed}
@@ -101,5 +104,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
     </div>
+    </AdminThemeProvider>
   );
 }

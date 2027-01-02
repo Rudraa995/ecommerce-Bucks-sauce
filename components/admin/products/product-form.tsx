@@ -1,9 +1,13 @@
 "use client";
 
+
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, ImageIcon, Plus, Trash2, Upload } from "lucide-react";
-import { slugify } from "@/lib/admin/products/products-service";
+import { faPlus, faMagnifyingGlass, faTrash, faUpload } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { slugify, uploadProductImage } from "@/lib/admin/products/products-service";
+import { getCategories } from "@/lib/admin/categories/categories-service";
+import type { AdminCategory } from "@/lib/admin/categories/types";
 import { FIXED_LABELS } from "@/lib/admin/products/types";
 import type { AdminProduct, ProductFormInput } from "@/lib/admin/products/types";
 import { ProductCardPreview } from "@/components/admin/products/product-card-preview";
@@ -31,6 +35,7 @@ function emptyInput(): ProductFormInput {
     mainImageIndex: 0,
     cardBg: "#120C08",
     labels: [],
+    categoryIds: [],
     stock: "0",
     lowStockLimit: "5",
     sku: "",
@@ -53,6 +58,7 @@ function fromProduct(product: AdminProduct): ProductFormInput {
     mainImageIndex: product.mainImageIndex,
     cardBg: product.cardBg,
     labels: [...product.labels],
+    categoryIds: [...product.categoryIds],
     stock: String(product.stock),
     lowStockLimit: String(product.lowStockLimit),
     sku: product.sku,
@@ -68,6 +74,9 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
   const [dirty, setDirty] = useState(false);
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [customLabel, setCustomLabel] = useState("");
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [categorySearch, setCategorySearch] = useState("");
+  const [uploadingImages, setUploadingImages] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -80,6 +89,20 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
+
+  useEffect(() => {
+    let active = true;
+    getCategories({ status: "All" })
+      .then((result) => {
+        if (active) setCategories(result as AdminCategory[]);
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function markDirty() {
     setDirty(true);
@@ -108,14 +131,29 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
     update("slug", value);
   }
 
-  function handleFiles(files: FileList | null) {
-    if (!files) return;
-    const nextImages = [...input.images];
-    Array.from(files).forEach((file) => {
-      const url = URL.createObjectURL(file);
-      nextImages.push({ id: `file-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, url });
-    });
-    update("images", nextImages);
+  async function handleFiles(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const selected = Array.from(files);
+    setUploadingImages(true);
+    setFormError(null);
+    try {
+      const uploaded = await Promise.all(selected.map((file) => uploadProductImage(file)));
+      setInput((current) => ({
+        ...current,
+        images: [...current.images, ...uploaded],
+      }));
+      markDirty();
+      setErrors((current) => {
+        if (!current.images) return current;
+        const next = { ...current };
+        delete next.images;
+        return next;
+      });
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Could not upload image.");
+    } finally {
+      setUploadingImages(false);
+    }
   }
 
   function removeImage(index: number) {
@@ -227,11 +265,11 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-6">
           {/* Basic */}
-          <section className="rounded-2xl border border-[#E8E3DA] bg-white p-5 shadow-[0_1px_2px_rgba(23,18,10,0.04)]">
-            <h2 className="text-[15px] font-semibold text-[#1F1A14]">Basic details</h2>
+          <section className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] p-5 shadow-[0_1px_2px_rgba(23,18,10,0.04)]">
+            <h2 className="text-[15px] font-semibold text-[var(--admin-text)]">Basic details</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="block sm:col-span-2">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Name *</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Name *</span>
                 <input
                   value={input.name}
                   onChange={(event) => handleNameChange(event.target.value)}
@@ -242,7 +280,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               </label>
 
               <label className="block">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">URL slug *</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">URL slug *</span>
                 <input
                   value={input.slug}
                   onChange={(event) => handleSlugChange(event.target.value)}
@@ -253,7 +291,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               </label>
 
               <label className="block">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">SKU *</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">SKU *</span>
                 <input
                   value={input.sku}
                   onChange={(event) => update("sku", event.target.value)}
@@ -264,7 +302,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               </label>
 
               <label className="block sm:col-span-2">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Short description</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Short description</span>
                 <input
                   value={input.shortDescription}
                   onChange={(event) => update("shortDescription", event.target.value)}
@@ -274,7 +312,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               </label>
 
               <label className="block sm:col-span-2">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Full description</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Full description</span>
                 <textarea
                   value={input.description}
                   onChange={(event) => update("description", event.target.value)}
@@ -285,7 +323,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               </label>
 
               <label className="block sm:col-span-2">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Ingredients</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Ingredients</span>
                 <textarea
                   value={input.ingredients}
                   onChange={(event) => update("ingredients", event.target.value)}
@@ -298,11 +336,11 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
           </section>
 
           {/* Pricing */}
-          <section className="rounded-2xl border border-[#E8E3DA] bg-white p-5 shadow-[0_1px_2px_rgba(23,18,10,0.04)]">
-            <h2 className="text-[15px] font-semibold text-[#1F1A14]">Pricing</h2>
+          <section className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] p-5 shadow-[0_1px_2px_rgba(23,18,10,0.04)]">
+            <h2 className="text-[15px] font-semibold text-[var(--admin-text)]">Pricing</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
               <label className="block">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Price (₹) *</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Price (₹) *</span>
                 <input
                   type="number"
                   min="0.01"
@@ -316,7 +354,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               </label>
 
               <label className="block">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Crossed-out price (₹)</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Crossed-out price (₹)</span>
                 <input
                   type="number"
                   min="0.01"
@@ -332,7 +370,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               </label>
 
               <label className="block">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Bottle size</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Bottle size</span>
                 <input
                   value={input.bottleSize}
                   onChange={(event) => update("bottleSize", event.target.value)}
@@ -344,9 +382,9 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
           </section>
 
           {/* Media */}
-          <section className="rounded-2xl border border-[#E8E3DA] bg-white p-5 shadow-[0_1px_2px_rgba(23,18,10,0.04)]">
+          <section className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] p-5 shadow-[0_1px_2px_rgba(23,18,10,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[15px] font-semibold text-[#1F1A14]">Media</h2>
+              <h2 className="text-[15px] font-semibold text-[var(--admin-text)]">Media</h2>
               <div className="flex items-center gap-2">
                 <input
                   ref={fileInputRef}
@@ -362,16 +400,17 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[#E5DFD5] bg-white px-3.5 text-[12.5px] font-medium text-[#3E382F] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+                  disabled={uploadingImages}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3.5 text-[12.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <Upload aria-hidden="true" className="h-3.5 w-3.5" />
-                  Upload images
+                  <FontAwesomeIcon icon={faUpload} aria-hidden="true" className="h-3.5 w-3.5" />
+                  {uploadingImages ? "Uploading..." : "Upload images"}
                 </button>
               </div>
             </div>
 
             <label className="mt-4 block">
-              <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Or paste an image URL</span>
+              <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Or paste an image URL</span>
               <div className="flex gap-2">
                 <input
                   id="image-url-input"
@@ -398,9 +437,9 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
                       if (el) el.value = "";
                     }
                   }}
-                  className="inline-flex h-10 items-center rounded-[10px] border border-[#E5DFD5] bg-white px-3.5 text-[12.5px] font-medium text-[#3E382F] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+                  className="inline-flex h-10 items-center rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3.5 text-[12.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
                 >
-                  <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                  <FontAwesomeIcon icon={faPlus} aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
               </div>
             </label>
@@ -413,8 +452,8 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
                   <div
                     key={image.id}
                     className={cn(
-                      "group relative overflow-hidden rounded-xl border bg-[#F7F2E8] p-2",
-                      index === input.mainImageIndex ? "border-[#2F6B3A] ring-2 ring-[#2F6B3A]/20" : "border-[#ECE7DE]",
+                      "group relative overflow-hidden rounded-xl border bg-[var(--admin-input)] p-2",
+                      index === input.mainImageIndex ? "border-[var(--admin-green)] ring-2 ring-[var(--admin-green)]/20" : "border-[var(--admin-border)]",
                     )}
                   >
                     <div className="flex aspect-square items-center justify-center">
@@ -423,6 +462,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
                         alt={`Product image ${index + 1}`}
                         width={120}
                         height={120}
+                        unoptimized
                         className="h-full w-full object-contain"
                       />
                     </div>
@@ -433,8 +473,8 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
                         className={cn(
                           "rounded-md px-2 py-1 text-[10.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]",
                           index === input.mainImageIndex
-                            ? "bg-[#2F6B3A] text-white"
-                            : "bg-[#F1EDE5] text-[#5B5348] hover:bg-[#E7E2D8]",
+                            ? "bg-[var(--admin-green)] text-white"
+                            : "bg-[var(--admin-row-hover)] text-[var(--admin-text)] hover:bg-[#E7E2D8]",
                         )}
                       >
                         {index === input.mainImageIndex ? "Main" : "Set main"}
@@ -443,7 +483,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
                         type="button"
                         onClick={() => moveImage(index, -1)}
                         disabled={index === 0}
-                        className="rounded-md bg-[#F1EDE5] px-2 py-1 text-[10.5px] font-medium text-[#5B5348] transition-colors hover:bg-[#E7E2D8] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+                        className="rounded-md bg-[var(--admin-row-hover)] px-2 py-1 text-[10.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[#E7E2D8] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
                         aria-label="Move image left"
                       >
                         ←
@@ -452,7 +492,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
                         type="button"
                         onClick={() => moveImage(index, 1)}
                         disabled={index === input.images.length - 1}
-                        className="rounded-md bg-[#F1EDE5] px-2 py-1 text-[10.5px] font-medium text-[#5B5348] transition-colors hover:bg-[#E7E2D8] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+                        className="rounded-md bg-[var(--admin-row-hover)] px-2 py-1 text-[10.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[#E7E2D8] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
                         aria-label="Move image right"
                       >
                         →
@@ -463,7 +503,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
                         className="ml-auto rounded-md bg-[#FBEAE8] px-2 py-1 text-[10.5px] font-medium text-[#8A1E17] transition-colors hover:bg-[#F5D6D2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E]"
                         aria-label="Remove image"
                       >
-                        <Trash2 aria-hidden="true" className="h-3 w-3" />
+                        <FontAwesomeIcon icon={faTrash} aria-hidden="true" className="h-3 w-3" />
                       </button>
                     </div>
                   </div>
@@ -472,12 +512,12 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
             )}
 
             <div className="mt-4 flex items-center gap-3">
-              <label className="text-[12.5px] font-medium text-[#5B5348]">Card background</label>
+              <label className="text-[12.5px] font-medium text-[var(--admin-text)]">Card background</label>
               <input
                 type="color"
                 value={input.cardBg}
                 onChange={(event) => update("cardBg", event.target.value)}
-                className="h-9 w-12 cursor-pointer rounded-md border border-[#E5DFD5] bg-white p-1"
+                className="h-9 w-12 cursor-pointer rounded-md border border-[var(--admin-border)] bg-[var(--admin-card)] p-1"
                 aria-label="Card background color"
               />
               <input
@@ -490,8 +530,8 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
           </section>
 
           {/* Labels */}
-          <section className="rounded-2xl border border-[#E8E3DA] bg-white p-5 shadow-[0_1px_2px_rgba(23,18,10,0.04)]">
-            <h2 className="text-[15px] font-semibold text-[#1F1A14]">Labels</h2>
+          <section className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] p-5 shadow-[0_1px_2px_rgba(23,18,10,0.04)]">
+            <h2 className="text-[15px] font-semibold text-[var(--admin-text)]">Labels</h2>
             <div className="mt-4 flex flex-wrap gap-2">
               {FIXED_LABELS.map((label) => {
                 const active = input.labels.includes(label);
@@ -503,8 +543,8 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
                     className={cn(
                       "rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]",
                       active
-                        ? "border-[#2F6B3A] bg-[#E9F3EA] text-[#23572D]"
-                        : "border-[#E5DFD5] bg-white text-[#5B5348] hover:bg-[#F6F3EE]",
+                        ? "border-[var(--admin-green)] bg-[#E9F3EA] text-[#23572D]"
+                        : "border-[var(--admin-border)] bg-[var(--admin-card)] text-[var(--admin-text)] hover:bg-[var(--admin-row-hover)]",
                     )}
                   >
                     {label}
@@ -548,19 +588,58 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               <button
                 type="button"
                 onClick={addCustomLabel}
-                className="inline-flex h-9 items-center rounded-[10px] border border-[#E5DFD5] bg-white px-3.5 text-[12.5px] font-medium text-[#3E382F] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+                className="inline-flex h-9 items-center rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3.5 text-[12.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
               >
                 Add
               </button>
             </div>
           </section>
 
-          {/* Inventory */}
+          {/* Categories */}
           <section className="rounded-2xl border border-[#E8E3DA] bg-white p-5 shadow-[0_1px_2px_rgba(23,18,10,0.04)]">
-            <h2 className="text-[15px] font-semibold text-[#1F1A14]">Inventory & visibility</h2>
+            <h2 className="text-[15px] font-semibold text-[#1F1A14]">Categories</h2>
+            <div className="mt-4">
+              <input
+                value={categorySearch}
+                onChange={(event) => setCategorySearch(event.target.value)}
+                placeholder="Search categories…"
+                className="admin-control h-9 w-full px-3 text-[13px]"
+                aria-label="Search categories"
+              />
+              <div className="mt-3 max-h-52 space-y-2 overflow-y-auto rounded-xl border border-[#ECE7DE] bg-[#FAF8F4] p-3">
+                {categories
+                  .filter((category) => category.name.toLowerCase().includes(categorySearch.toLowerCase()))
+                  .map((category) => {
+                    const checked = input.categoryIds.includes(category.id);
+                    return (
+                      <label key={category.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] text-[#3E382F] hover:bg-[#F6F3EE]">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            const next = checked
+                              ? input.categoryIds.filter((id) => id !== category.id)
+                              : [...input.categoryIds, category.id];
+                            update("categoryIds", next);
+                          }}
+                          className="admin-checkbox"
+                        />
+                        <span className="font-medium text-[#2A251E]">{category.name}</span>
+                        <span className="text-[11.5px] text-[#8A8378]">{category.slug}</span>
+                      </label>
+                    );
+                  })}
+                {categories.length === 0 && <p className="text-[12.5px] text-[#8A8378]">No categories available.</p>}
+              </div>
+            </div>
+          </section>
+
+          {/* Inventory */}
+          <section className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] p-5 shadow-[0_1px_2px_rgba(23,18,10,0.04)]">
+            <h2 className="text-[15px] font-semibold text-[var(--admin-text)]">Inventory & visibility</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <label className="block">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Stock</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Stock</span>
                 <input
                   type="number"
                   min="0"
@@ -573,7 +652,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               </label>
 
               <label className="block">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Low-stock limit</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Low-stock limit</span>
                 <input
                   type="number"
                   min="0"
@@ -588,7 +667,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               </label>
 
               <label className="block">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Display order</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Display order</span>
                 <input
                   type="number"
                   min="0"
@@ -603,7 +682,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
               </label>
 
               <label className="block">
-                <span className="mb-1.5 block text-[12.5px] font-medium text-[#5B5348]">Status</span>
+                <span className="mb-1.5 block text-[12.5px] font-medium text-[var(--admin-text)]">Status</span>
                 <select
                   value={input.status}
                   onChange={(event) => update("status", event.target.value as "Active" | "Hidden")}
@@ -619,7 +698,7 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
 
         <div className="space-y-4">
           <div className="sticky top-24">
-            <p className="mb-3 text-[12.5px] font-semibold text-[#7A7368]">Live preview</p>
+            <p className="mb-3 text-[12.5px] font-semibold text-[var(--admin-muted)]">Live preview</p>
             <ProductCardPreview input={input} />
           </div>
         </div>
@@ -629,14 +708,14 @@ export function ProductForm({ initial, mode, submitting, onSubmit, onCancel }: P
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex h-10 items-center rounded-[10px] border border-[#E5DFD5] bg-white px-4 text-[13px] font-medium text-[#3E382F] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+          className="inline-flex h-10 items-center rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-4 text-[13px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
         >
           Cancel
         </button>
         <button
           type="submit"
-          disabled={submitting}
-          className="inline-flex h-10 items-center rounded-[10px] bg-[#2F6B3A] px-5 text-[13px] font-medium text-white transition-colors hover:bg-[#24552D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B3A] disabled:opacity-60"
+          disabled={submitting || uploadingImages}
+          className="inline-flex h-10 items-center rounded-[10px] bg-[var(--admin-green)] px-5 text-[13px] font-medium text-white transition-colors hover:bg-[#24552D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-green)] disabled:opacity-60"
         >
           {submitting ? "Saving…" : mode === "create" ? "Create product" : "Save changes"}
         </button>

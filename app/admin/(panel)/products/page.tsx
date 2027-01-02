@@ -1,9 +1,14 @@
 "use client";
 
+
+import { faFilter, faPlus, faRotateLeft, faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, RotateCcw, Search } from "lucide-react";
 import { getProducts, deleteProduct, updateProduct, reorderProducts } from "@/lib/admin/products/products-service";
+import { getCategories } from "@/lib/admin/categories/categories-service";
+import type { AdminCategory } from "@/lib/admin/categories/types";
 import type { AdminProduct, ProductFilters } from "@/lib/admin/products/types";
 import { ProductsTable } from "@/components/admin/products/products-table";
 import { useToast } from "@/components/admin/orders/toast-provider";
@@ -13,15 +18,15 @@ const STATUS_OPTIONS = ["All", "Active", "Hidden"] as const;
 
 function SkeletonRows() {
   return (
-    <div className="overflow-hidden rounded-xl border border-[#ECE7DE]">
+    <div className="overflow-hidden rounded-xl border border-[var(--admin-border)]">
       <div className="divide-y divide-[#F2EEE6]">
         {Array.from({ length: 5 }).map((_, index) => (
           <div key={index} className="flex items-center gap-4 px-4 py-4">
-            <div className="h-10 w-10 animate-pulse rounded-[10px] bg-[#F1EDE5]" />
-            <div className="h-4 w-40 animate-pulse rounded bg-[#F1EDE5]" />
-            <div className="h-4 w-24 animate-pulse rounded bg-[#F1EDE5]" />
-            <div className="ml-auto h-4 w-16 animate-pulse rounded bg-[#F1EDE5]" />
-            <div className="h-5 w-16 animate-pulse rounded-full bg-[#F1EDE5]" />
+            <div className="h-10 w-10 animate-pulse rounded-[10px] bg-[var(--admin-row-hover)]" />
+            <div className="h-4 w-40 animate-pulse rounded bg-[var(--admin-row-hover)]" />
+            <div className="h-4 w-24 animate-pulse rounded bg-[var(--admin-row-hover)]" />
+            <div className="ml-auto h-4 w-16 animate-pulse rounded bg-[var(--admin-row-hover)]" />
+            <div className="h-5 w-16 animate-pulse rounded-full bg-[var(--admin-row-hover)]" />
           </div>
         ))}
       </div>
@@ -35,22 +40,38 @@ export default function ProductsPage() {
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ProductFilters["status"]>("All");
+  const [categoryId, setCategoryId] = useState<ProductFilters["categoryId"]>("All");
   const [lowStock, setLowStock] = useState(false);
   const [outOfStock, setOutOfStock] = useState(false);
 
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const hasFilters = search.trim().length > 0 || status !== "All" || lowStock || outOfStock;
+  const hasFilters = search.trim().length > 0 || status !== "All" || categoryId !== "All" || lowStock || outOfStock;
   const reorderDisabled = hasFilters;
+
+  useEffect(() => {
+    let active = true;
+    getCategories({ status: "All" })
+      .then((result) => {
+        if (active) setCategories(result as AdminCategory[]);
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError(null);
-    getProducts({ search, status, lowStock, outOfStock })
+    getProducts({ search, status, categoryId, lowStock, outOfStock })
       .then((result) => {
         if (!active) return;
         setProducts(result);
@@ -65,7 +86,7 @@ export default function ProductsPage() {
     return () => {
       active = false;
     };
-  }, [search, status, lowStock, outOfStock, reloadKey]);
+  }, [search, status, categoryId, lowStock, outOfStock, reloadKey]);
 
   async function handleToggleStatus(product: AdminProduct) {
     try {
@@ -117,27 +138,27 @@ export default function ProductsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[#1F1A14] sm:text-[27px]">
+          <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[var(--admin-text)] sm:text-[27px]">
             Products
           </h1>
-          <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[#7A7368]">
+          <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[var(--admin-muted)]">
             Manage your sauce catalog, pricing and inventory.
           </p>
         </div>
         <button
           type="button"
           onClick={() => router.push("/admin/products/new")}
-          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[#2F6B3A] px-3.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#24552D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6B3A]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--admin-green)] px-3.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#24552D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-green)]"
         >
-          <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+          <FontAwesomeIcon icon={faPlus} aria-hidden="true" className="h-3.5 w-3.5" />
           Add product
         </button>
       </div>
 
-      <div className="rounded-2xl border border-[#E8E3DA] bg-white p-4 shadow-[0_1px_2px_rgba(23,18,10,0.04)] sm:p-5">
+      <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] p-4 shadow-[0_1px_2px_rgba(23,18,10,0.04)] sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative w-full lg:max-w-[260px]">
-            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8378]" />
+            <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--admin-muted)]" />
             <input
               type="search"
               value={search}
@@ -162,7 +183,21 @@ export default function ProductsPage() {
               ))}
             </select>
 
-            <label className="inline-flex cursor-pointer select-none items-center gap-2 rounded-[10px] border border-[#E5DFD5] bg-white px-3 py-2 text-[12.5px] text-[#5B5348]">
+            <select
+              value={categoryId}
+              onChange={(event) => setCategoryId(event.target.value)}
+              aria-label="Filter by category"
+              className="admin-control h-10 text-[13px]"
+            >
+              <option value="All">All categories</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+
+            <label className="inline-flex cursor-pointer select-none items-center gap-2 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3 py-2 text-[12.5px] text-[var(--admin-text)]">
               <input
                 type="checkbox"
                 checked={lowStock}
@@ -172,7 +207,7 @@ export default function ProductsPage() {
               Low stock
             </label>
 
-            <label className="inline-flex cursor-pointer select-none items-center gap-2 rounded-[10px] border border-[#E5DFD5] bg-white px-3 py-2 text-[12.5px] text-[#5B5348]">
+            <label className="inline-flex cursor-pointer select-none items-center gap-2 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3 py-2 text-[12.5px] text-[var(--admin-text)]">
               <input
                 type="checkbox"
                 checked={outOfStock}
@@ -188,7 +223,7 @@ export default function ProductsPage() {
                 onClick={clearFilters}
                 className="inline-flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-[12.5px] font-medium text-[#8A5A00] transition-colors hover:bg-[#FBF6EA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
               >
-                <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                <FontAwesomeIcon icon={faRotateLeft} aria-hidden="true" className="h-3.5 w-3.5" />
                 Clear filters
               </button>
             )}
@@ -196,7 +231,7 @@ export default function ProductsPage() {
         </div>
 
         {reorderDisabled && products.length > 0 && (
-          <p className="mt-3 text-[11.5px] text-[#8A8378]">
+          <p className="mt-3 text-[11.5px] text-[var(--admin-muted)]">
             Reordering is disabled while searching or filtering.
           </p>
         )}
@@ -205,26 +240,26 @@ export default function ProductsPage() {
       {loading ? (
         <SkeletonRows />
       ) : error ? (
-        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-[#ECE7DE] bg-white px-6 py-12 text-center">
-          <p className="text-[14px] font-medium text-[#2A251E]">Could not load products</p>
-          <p className="mt-1 text-[12.5px] text-[#8A8378]">{error}</p>
+        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] px-6 py-12 text-center">
+          <p className="text-[14px] font-medium text-[var(--admin-text)]">Could not load products</p>
+          <p className="mt-1 text-[12.5px] text-[var(--admin-muted)]">{error}</p>
           <button
             type="button"
             onClick={() => setReloadKey((value) => value + 1)}
-            className="mt-4 inline-flex h-9 items-center rounded-[10px] border border-[#E5DFD5] bg-white px-3.5 text-[12.5px] font-medium text-[#3E382F] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+            className="mt-4 inline-flex h-9 items-center rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3.5 text-[12.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
           >
             Retry
           </button>
         </div>
       ) : products.length === 0 ? (
-        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCD5C8] bg-white px-6 py-12 text-center">
-          <p className="text-[14px] font-medium text-[#2A251E]">No products match your filters</p>
-          <p className="mt-1 text-[12.5px] text-[#8A8378]">Try a different search or clear the filters.</p>
+        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-card)] px-6 py-12 text-center">
+          <p className="text-[14px] font-medium text-[var(--admin-text)]">No products match your filters</p>
+          <p className="mt-1 text-[12.5px] text-[var(--admin-muted)]">Try a different search or clear the filters.</p>
           {hasFilters && (
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-4 inline-flex h-9 items-center rounded-[10px] border border-[#E5DFD5] bg-white px-3.5 text-[12.5px] font-medium text-[#3E382F] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+              className="mt-4 inline-flex h-9 items-center rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3.5 text-[12.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
             >
               Clear filters
             </button>
@@ -257,6 +292,7 @@ function toFormInput(product: AdminProduct) {
     mainImageIndex: product.mainImageIndex,
     cardBg: product.cardBg,
     labels: [...product.labels],
+    categoryIds: [...product.categoryIds],
     stock: String(product.stock),
     lowStockLimit: String(product.lowStockLimit),
     sku: product.sku,

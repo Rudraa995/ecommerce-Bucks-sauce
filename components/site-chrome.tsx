@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
@@ -17,6 +18,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const isProductDetail = /^\/shop\/[^/]+/.test(pathname);
+  const isProductsPage = pathname === "/products";
   const isCheckout = pathname === "/checkout" || pathname.startsWith("/checkout/");
   const isAuthRoute =
     pathname === "/login" ||
@@ -60,7 +62,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <CartProvider>
-        {!isProductDetail && !hideSiteChrome && (
+        {!isProductDetail && !isProductsPage && !hideSiteChrome && (
           <SiteHeader
             headerRef={headerRef}
             logoSlotRef={logoSlotRef}

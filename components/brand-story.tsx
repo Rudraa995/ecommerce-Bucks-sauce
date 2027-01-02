@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useRef } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import type { Variants } from "framer-motion";

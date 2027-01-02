@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProductForm } from "@/components/admin/products/product-form";
@@ -28,10 +29,10 @@ export default function NewProductPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[#1F1A14] sm:text-[27px]">
+        <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[var(--admin-text)] sm:text-[27px]">
           Add product
         </h1>
-        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[#7A7368]">
+        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[var(--admin-muted)]">
           Create a new sauce for your catalog.
         </p>
       </div>

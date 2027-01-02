@@ -1,31 +1,27 @@
 "use client";
 
+
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { faCreditCard, faGauge, faEnvelope, faBox, faGear, faBagShopping, faStore, faTags, faUsers, faWarehouse, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  CreditCard,
-  LayoutDashboard,
-  Package,
-  ShoppingBag,
-  Store,
-  Tags,
-  Users,
-  Warehouse,
-  X,
-  type LucideIcon,
-} from "lucide-react";
 import { CheckoutLogo } from "@/components/checkout-logo";
 import { ADMIN_NAV_ITEMS, type AdminNavIconKey } from "@/lib/admin/navigation";
 import { cn } from "@/lib/utils";
 
-const NAV_ICONS: Record<AdminNavIconKey, LucideIcon> = {
-  dashboard: LayoutDashboard,
-  products: Package,
-  categories: Tags,
-  orders: ShoppingBag,
-  customers: Users,
-  payments: CreditCard,
-  inventory: Warehouse,
+const NAV_ICONS: Record<AdminNavIconKey, IconDefinition> = {
+  dashboard: faGauge,
+  products: faBox,
+  categories: faTags,
+  orders: faBagShopping,
+  customers: faUsers,
+  payments: faCreditCard,
+  inventory: faWarehouse,
+  enquiries: faEnvelope,
+  subscribers: faUsers,
+  settings: faGear,
 };
 
 type AdminSidebarProps = {
@@ -81,9 +77,9 @@ export function AdminSidebar({
           type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#A69D8E] transition-colors hover:bg-white/[0.06] hover:text-[#F5E4C7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] lg:hidden"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#A69D8E] transition-colors hover:bg-[var(--admin-card)]/[0.06] hover:text-[#F5E4C7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] lg:hidden"
         >
-          <X aria-hidden="true" className="h-[18px] w-[18px]" />
+          <FontAwesomeIcon icon={faXmark} fixedWidth aria-hidden="true" className="h-[18px] w-[18px]" />
         </button>
       </div>
 
@@ -115,7 +111,7 @@ export function AdminSidebar({
                     collapsed && "lg:justify-center lg:px-0",
                     active
                       ? "bg-[#E3A018]/[0.14] text-[#FBF3E4]"
-                      : "text-[#A69D8E] hover:bg-white/[0.05] hover:text-[#F5E4C7]",
+                      : "text-[#A69D8E] hover:bg-[var(--admin-card)]/[0.05] hover:text-[#F5E4C7]",
                   )}
                 >
                   {active && (
@@ -124,9 +120,9 @@ export function AdminSidebar({
                       className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#E3A018]"
                     />
                   )}
-                  <Icon
+                  <FontAwesomeIcon icon={Icon}
+                    fixedWidth
                     aria-hidden="true"
-                    strokeWidth={1.8}
                     className={cn(
                       "h-[18px] w-[18px] shrink-0 transition-colors",
                       active
@@ -156,13 +152,13 @@ export function AdminSidebar({
           title="Visit storefront"
           aria-label="Visit storefront"
           className={cn(
-            "group flex h-10 items-center gap-3 rounded-[10px] px-3 text-[13px] font-medium text-[#A69D8E] transition-colors hover:bg-white/[0.05] hover:text-[#F5E4C7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]",
+            "group flex h-10 items-center gap-3 rounded-[10px] px-3 text-[13px] font-medium text-[#A69D8E] transition-colors hover:bg-[var(--admin-card)]/[0.05] hover:text-[#F5E4C7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]",
             collapsed && "lg:justify-center lg:px-0",
           )}
         >
-          <Store
+          <FontAwesomeIcon icon={faStore}
+            fixedWidth
             aria-hidden="true"
-            strokeWidth={1.8}
             className="h-[17px] w-[17px] shrink-0 text-[#8A8173] group-hover:text-[#D8C9AE]"
           />
           <span className={cn("truncate", collapsed && "lg:hidden")}>
@@ -171,7 +167,7 @@ export function AdminSidebar({
         </Link>
         <div
           className={cn(
-            "mt-2 flex items-center gap-2 rounded-[10px] bg-white/[0.03] px-3 py-2.5 text-[11.5px] leading-[1.4] text-[#8A8173]",
+            "mt-2 flex items-center gap-2 rounded-[10px] bg-[var(--admin-card)]/[0.03] px-3 py-2.5 text-[11.5px] leading-[1.4] text-[#8A8173]",
             collapsed && "lg:hidden",
           )}
         >
@@ -179,7 +175,7 @@ export function AdminSidebar({
             aria-hidden="true"
             className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#5FA36C]"
           />
-          Demo workspace · Local data
+          Admin workspace · Local data
         </div>
       </div>
     </aside>

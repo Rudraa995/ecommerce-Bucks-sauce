@@ -1,8 +1,11 @@
 "use client";
 
+
+import { faFilter, faRotateLeft, faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Filter, RotateCcw, Search } from "lucide-react";
 import { getOrders } from "@/lib/admin/orders/orders-service";
 import type { Order, OrderFilters } from "@/lib/admin/orders/types";
 import { OrdersTable } from "@/components/admin/orders/orders-table";
@@ -15,16 +18,16 @@ const ORDER_STATUS_OPTIONS = ["All", "Placed", "Packed", "Shipped", "Delivered",
 
 function SkeletonRows() {
   return (
-    <div className="overflow-hidden rounded-xl border border-[#ECE7DE]">
+    <div className="overflow-hidden rounded-xl border border-[var(--admin-border)]">
       <div className="divide-y divide-[#F2EEE6]">
         {Array.from({ length: 6 }).map((_, index) => (
           <div key={index} className="flex items-center gap-4 px-4 py-4">
-            <div className="h-4 w-24 animate-pulse rounded bg-[#F1EDE5]" />
-            <div className="h-4 w-28 animate-pulse rounded bg-[#F1EDE5]" />
-            <div className="h-4 w-40 animate-pulse rounded bg-[#F1EDE5]" />
-            <div className="ml-auto h-4 w-16 animate-pulse rounded bg-[#F1EDE5]" />
-            <div className="h-5 w-16 animate-pulse rounded-full bg-[#F1EDE5]" />
-            <div className="h-5 w-16 animate-pulse rounded-full bg-[#F1EDE5]" />
+            <div className="h-4 w-24 animate-pulse rounded bg-[var(--admin-row-hover)]" />
+            <div className="h-4 w-28 animate-pulse rounded bg-[var(--admin-row-hover)]" />
+            <div className="h-4 w-40 animate-pulse rounded bg-[var(--admin-row-hover)]" />
+            <div className="ml-auto h-4 w-16 animate-pulse rounded bg-[var(--admin-row-hover)]" />
+            <div className="h-5 w-16 animate-pulse rounded-full bg-[var(--admin-row-hover)]" />
+            <div className="h-5 w-16 animate-pulse rounded-full bg-[var(--admin-row-hover)]" />
           </div>
         ))}
       </div>
@@ -133,21 +136,21 @@ function OrdersListContent() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[#1F1A14] sm:text-[27px]">
+          <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[var(--admin-text)] sm:text-[27px]">
             Orders
           </h1>
-          <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[#7A7368]">
+          <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[var(--admin-muted)]">
             Search, filter and manage customer orders.
           </p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#E8E3DA] bg-white p-4 shadow-[0_1px_2px_rgba(23,18,10,0.04)] sm:p-5">
+      <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] p-4 shadow-[0_1px_2px_rgba(23,18,10,0.04)] sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative w-full lg:max-w-[260px]">
-            <Search
+            <FontAwesomeIcon icon={faMagnifyingGlass}
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8378]"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--admin-muted)]"
             />
             <input
               type="search"
@@ -209,7 +212,7 @@ function OrdersListContent() {
               onClick={clearFilters}
               className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[12.5px] font-medium text-[#8A5A00] transition-colors hover:bg-[#FBF6EA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
             >
-              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+              <FontAwesomeIcon icon={faRotateLeft} aria-hidden="true" className="h-3.5 w-3.5" />
               Clear filters
             </button>
           )}
@@ -219,27 +222,27 @@ function OrdersListContent() {
       {loading ? (
         <SkeletonRows />
       ) : error ? (
-        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-[#ECE7DE] bg-white px-6 py-12 text-center">
-          <p className="text-[14px] font-medium text-[#2A251E]">Could not load orders</p>
-          <p className="mt-1 text-[12.5px] text-[#8A8378]">{error}</p>
+        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] px-6 py-12 text-center">
+          <p className="text-[14px] font-medium text-[var(--admin-text)]">Could not load orders</p>
+          <p className="mt-1 text-[12.5px] text-[var(--admin-muted)]">{error}</p>
           <button
             type="button"
             onClick={() => setReloadKey((value) => value + 1)}
-            className="mt-4 inline-flex h-9 items-center rounded-[10px] border border-[#E5DFD5] bg-white px-3.5 text-[12.5px] font-medium text-[#3E382F] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+            className="mt-4 inline-flex h-9 items-center rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3.5 text-[12.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
           >
             Retry
           </button>
         </div>
       ) : orders.length === 0 ? (
-        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCD5C8] bg-white px-6 py-12 text-center">
-          <Filter aria-hidden="true" className="h-8 w-8 text-[#B8B1A6]" />
-          <p className="mt-3 text-[14px] font-medium text-[#2A251E]">No orders match your filters</p>
-          <p className="mt-1 text-[12.5px] text-[#8A8378]">Try a different search term or clear the filters.</p>
+        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-card)] px-6 py-12 text-center">
+          <FontAwesomeIcon icon={faFilter} aria-hidden="true" className="h-8 w-8 text-[var(--admin-muted)]" />
+          <p className="mt-3 text-[14px] font-medium text-[var(--admin-text)]">No orders match your filters</p>
+          <p className="mt-1 text-[12.5px] text-[var(--admin-muted)]">Try a different search term or clear the filters.</p>
           {hasFilters && (
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-4 inline-flex h-9 items-center rounded-[10px] border border-[#E5DFD5] bg-white px-3.5 text-[12.5px] font-medium text-[#3E382F] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
+              className="mt-4 inline-flex h-9 items-center rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3.5 text-[12.5px] font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]"
             >
               Clear filters
             </button>
@@ -249,7 +252,7 @@ function OrdersListContent() {
         <>
           <OrdersTable orders={orders} sort={sort} dir={dir} onSort={handleSort} />
           <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-            <p className="text-[12.5px] text-[#8A8378]">
+            <p className="text-[12.5px] text-[var(--admin-muted)]">
               Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} orders
             </p>
             <nav aria-label="Orders pagination" className="flex items-center gap-1">
@@ -258,7 +261,7 @@ function OrdersListContent() {
                 onClick={() => updateParams({ page: String(Math.max(1, page - 1)) })}
                 disabled={page <= 1}
                 aria-label="Previous page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#E5DFD5] bg-white text-[#4A4339] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-card)] text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <span aria-hidden="true">‹</span>
               </button>
@@ -272,7 +275,7 @@ function OrdersListContent() {
                     "inline-flex h-8 min-w-8 items-center justify-center rounded-[8px] border px-2 text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]",
                     pageNumber === page
                       ? "border-[#1F1A14] bg-[#1F1A14] text-[#FBF3E4]"
-                      : "border-[#E5DFD5] bg-white text-[#4A4339] hover:bg-[#F6F3EE]",
+                      : "border-[var(--admin-border)] bg-[var(--admin-card)] text-[var(--admin-text)] hover:bg-[var(--admin-row-hover)]",
                   )}
                 >
                   {pageNumber}
@@ -283,7 +286,7 @@ function OrdersListContent() {
                 onClick={() => updateParams({ page: String(Math.min(totalPages, page + 1)) })}
                 disabled={page >= totalPages}
                 aria-label="Next page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#E5DFD5] bg-white text-[#4A4339] transition-colors hover:bg-[#F6F3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--admin-border)] bg-[var(--admin-card)] text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <span aria-hidden="true">›</span>
               </button>

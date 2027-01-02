@@ -11,6 +11,10 @@
   },
   "dependencies": {
     "@flaticon/flaticon-uicons": "^3.3.1",
+    "@fortawesome/fontawesome-svg-core": "^7.3.1",
+    "@fortawesome/free-regular-svg-icons": "^7.3.1",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@fortawesome/react-fontawesome": "^3.5.0",
     "better-auth": "^1.7.32",
     "better-sqlite3": "^13.2.0",
     "clsx": "^2.1.1",
@@ -19,6 +23,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.468.0",
     "next": "^15.5.0",
+    "next-themes": "^0.4.6",
     "nodemailer": "^11.4.1",
     "pg": "^8.23.1",
     "react": "^19.1.0",

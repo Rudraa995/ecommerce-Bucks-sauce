@@ -5,7 +5,7 @@ const ORDER_STATUS_STYLES: Record<OrderStatus, { badge: string; dot: string }> =
   {
     Pending: {
       badge: "bg-[#FDF3DC] text-[#7A5000]",
-      dot: "bg-[#D98E0D]",
+      dot: "bg-[var(--admin-accent-fill)]",
     },
     Confirmed: {
       badge: "bg-[#EAF2F8] text-[#27557A]",
@@ -21,7 +21,7 @@ const ORDER_STATUS_STYLES: Record<OrderStatus, { badge: string; dot: string }> =
     },
     Delivered: {
       badge: "bg-[#E9F3EA] text-[#23572D]",
-      dot: "bg-[#2F6B3A]",
+      dot: "bg-[var(--admin-green)]",
     },
     Cancelled: {
       badge: "bg-[#FBEAE8] text-[#8A1E17]",
@@ -35,11 +35,11 @@ const PAYMENT_STATUS_STYLES: Record<
 > = {
   Pending: {
     badge: "bg-[#FDF3DC] text-[#7A5000]",
-    dot: "bg-[#D98E0D]",
+    dot: "bg-[var(--admin-accent-fill)]",
   },
   Paid: {
     badge: "bg-[#E9F3EA] text-[#23572D]",
-    dot: "bg-[#2F6B3A]",
+    dot: "bg-[var(--admin-green)]",
   },
   Failed: {
     badge: "bg-[#FBEAE8] text-[#8A1E17]",
@@ -47,7 +47,7 @@ const PAYMENT_STATUS_STYLES: Record<
   },
   Refunded: {
     badge: "bg-[#EFEDE8] text-[#564E43]",
-    dot: "bg-[#8A8378]",
+    dot: "bg-[var(--admin-muted)]",
   },
 };
 

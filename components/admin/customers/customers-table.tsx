@@ -1,7 +1,10 @@
 "use client";
 
+
+import { faArrowDown, faArrowUp, faSort, faPhone } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { formatINR, formatNumber } from "@/lib/admin/format";
 import type { CustomerSummary } from "@/lib/admin/customers/types";
 import { cn } from "@/lib/utils";
@@ -29,34 +32,34 @@ export function CustomersTable({
   onSort: (field: SortField) => void;
 }) {
   function SortIcon({ field }: { field: SortField }) {
-    if (sort !== field) return <ChevronsUpDown aria-hidden="true" className="h-3.5 w-3.5 text-[#B0A89C]" />;
+    if (sort !== field) return <FontAwesomeIcon icon={faSort} aria-hidden="true" className="h-3.5 w-3.5 text-[var(--admin-muted)]" />;
     return dir === "asc" ? (
-      <ArrowUp aria-hidden="true" className="h-3.5 w-3.5 text-[#2A251E]" />
+      <FontAwesomeIcon icon={faArrowUp} aria-hidden="true" className="h-3.5 w-3.5 text-[var(--admin-text)]" />
     ) : (
-      <ArrowDown aria-hidden="true" className="h-3.5 w-3.5 text-[#2A251E]" />
+      <FontAwesomeIcon icon={faArrowDown} aria-hidden="true" className="h-3.5 w-3.5 text-[var(--admin-text)]" />
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-[#ECE7DE]">
+    <div className="overflow-x-auto rounded-xl border border-[var(--admin-border)]">
       <table className="w-full min-w-[760px] border-collapse text-left">
-        <thead className="bg-[#FAF8F4]">
-          <tr className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#8A8378]">
+        <thead className="bg-[var(--admin-table-header)]">
+          <tr className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[var(--admin-muted)]">
             <th scope="col" className="px-4 py-3">Customer</th>
             <th scope="col" className="px-4 py-3">Email</th>
             <th scope="col" className="px-4 py-3">Phone</th>
             <th scope="col" className="px-4 py-3">
-              <button type="button" onClick={() => onSort("joinDate")} className="inline-flex items-center gap-1.5 rounded-sm uppercase tracking-[0.09em] transition-colors hover:text-[#2A251E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]">
+              <button type="button" onClick={() => onSort("joinDate")} className="inline-flex items-center gap-1.5 rounded-sm uppercase tracking-[0.09em] transition-colors hover:text-[var(--admin-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]">
                 Join date <SortIcon field="joinDate" />
               </button>
             </th>
             <th scope="col" className="px-4 py-3 text-right">
-              <button type="button" onClick={() => onSort("orders")} className="inline-flex items-center gap-1.5 rounded-sm uppercase tracking-[0.09em] transition-colors hover:text-[#2A251E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]">
+              <button type="button" onClick={() => onSort("orders")} className="inline-flex items-center gap-1.5 rounded-sm uppercase tracking-[0.09em] transition-colors hover:text-[var(--admin-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]">
                 Orders <SortIcon field="orders" />
               </button>
             </th>
             <th scope="col" className="px-4 py-3 text-right">
-              <button type="button" onClick={() => onSort("totalSpent")} className="inline-flex items-center gap-1.5 rounded-sm uppercase tracking-[0.09em] transition-colors hover:text-[#2A251E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]">
+              <button type="button" onClick={() => onSort("totalSpent")} className="inline-flex items-center gap-1.5 rounded-sm uppercase tracking-[0.09em] transition-colors hover:text-[var(--admin-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]">
                 Total spent <SortIcon field="totalSpent" />
               </button>
             </th>
@@ -64,22 +67,22 @@ export function CustomersTable({
         </thead>
         <tbody className="divide-y divide-[#F2EEE6]">
           {rows.map((row) => (
-            <tr key={row.customer.id} className="cursor-pointer text-[13px] text-[#3E382F] transition-colors hover:bg-[#FCFBF8]">
+            <tr key={row.customer.id} className="cursor-pointer text-[13px] text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-row-hover)]">
               <td className="px-4 py-3.5">
                 <Link href={`/admin/customers/${row.customer.id}`} className="flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E3A018]">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1D1811] text-[11.5px] font-semibold text-[#F5E4C7] ring-2 ring-[#E3A018]/40">
                     {initials(row.customer.name)}
                   </span>
-                  <span className="font-medium text-[#2A251E]">{row.customer.name}</span>
+                  <span className="font-medium text-[var(--admin-text)]">{row.customer.name}</span>
                 </Link>
               </td>
-              <td className="whitespace-nowrap px-4 py-3.5 text-[12.5px] text-[#5B5348]">{row.customer.email}</td>
-              <td className="whitespace-nowrap px-4 py-3.5 text-[12.5px] text-[#5B5348]">{row.customer.phone}</td>
-              <td className="whitespace-nowrap px-4 py-3.5 text-[12.5px] text-[#5B5348]">
+              <td className="whitespace-nowrap px-4 py-3.5 text-[12.5px] text-[var(--admin-text)]">{row.customer.email}</td>
+              <td className="whitespace-nowrap px-4 py-3.5 text-[12.5px] text-[var(--admin-text)]">{row.customer.phone}</td>
+              <td className="whitespace-nowrap px-4 py-3.5 text-[12.5px] text-[var(--admin-text)]">
                 {new Date(row.customer.joinDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
               </td>
-              <td className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums text-[#4A4339]">{formatNumber(row.orderCount)}</td>
-              <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums text-[#2A251E]">{formatINR(row.totalSpent)}</td>
+              <td className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums text-[var(--admin-text)]">{formatNumber(row.orderCount)}</td>
+              <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums text-[var(--admin-text)]">{formatINR(row.totalSpent)}</td>
             </tr>
           ))}
         </tbody>

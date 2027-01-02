@@ -5,7 +5,10 @@ export type AdminNavIconKey =
   | "orders"
   | "customers"
   | "payments"
-  | "inventory";
+  | "inventory"
+  | "enquiries"
+  | "subscribers"
+  | "settings";
 
 export type AdminNavItem = {
   href: string;
@@ -56,6 +59,24 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     label: "Inventory",
     icon: "inventory",
     description: "Monitor stock levels and restocking",
+  },
+  {
+    href: "/admin/enquiries",
+    label: "Enquiries",
+    icon: "enquiries",
+    description: "Wholesale and contact enquiries",
+  },
+  {
+    href: "/admin/subscribers",
+    label: "Subscribers",
+    icon: "subscribers",
+    description: "Newsletter subscribers",
+  },
+  {
+    href: "/admin/settings",
+    label: "Settings",
+    icon: "settings",
+    description: "Store, users and permissions",
   },
 ];
 

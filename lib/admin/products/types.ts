@@ -32,6 +32,7 @@ export type AdminProduct = {
   mainImageIndex: number;
   cardBg: string;
   labels: string[];
+  categoryIds: string[];
   stock: number;
   lowStockLimit: number;
   sku: string;
@@ -44,6 +45,7 @@ export type AdminProduct = {
 export type ProductFilters = {
   search?: string;
   status?: ProductStatus | "All";
+  categoryId?: string | "All";
   lowStock?: boolean;
   outOfStock?: boolean;
 };
@@ -61,6 +63,7 @@ export type ProductFormInput = {
   mainImageIndex: number;
   cardBg: string;
   labels: string[];
+  categoryIds: string[];
   stock: string;
   lowStockLimit: string;
   sku: string;

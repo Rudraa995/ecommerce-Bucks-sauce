@@ -1,14 +1,10 @@
 "use client";
 
+
+import { faTriangleExclamation, faDownload, faPlus, faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  Download,
-  Package,
-  Plus,
-  Search,
-  Warehouse,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/admin/orders/toast-provider";
 import {
@@ -38,7 +34,7 @@ const STATUS_LABEL: Record<InventoryItem["status"], string> = {
 const STATUS_CLASS: Record<InventoryItem["status"], string> = {
   out: "bg-[#FBE9E7] text-[#A63A2F]",
   low: "bg-[#FBF3E0] text-[#8A5A00]",
-  in: "bg-[#EAF4EC] text-[#2F6B3A]",
+  in: "bg-[#EAF4EC] text-[var(--admin-green)]",
 };
 
 function formatINR(n: number) {
@@ -47,13 +43,13 @@ function formatINR(n: number) {
 
 function SkeletonRows() {
   return (
-    <div className="overflow-hidden rounded-xl border border-[#ECE7DE]">
+    <div className="overflow-hidden rounded-xl border border-[var(--admin-border)]">
       <div className="divide-y divide-[#F2EEE6]">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="flex items-center gap-4 px-4 py-4">
-            <div className="h-10 w-10 animate-pulse rounded-[10px] bg-[#F1EDE5]" />
-            <div className="h-4 w-40 animate-pulse rounded bg-[#F1EDE5]" />
-            <div className="ml-auto h-4 w-16 animate-pulse rounded bg-[#F1EDE5]" />
+            <div className="h-10 w-10 animate-pulse rounded-[10px] bg-[var(--admin-row-hover)]" />
+            <div className="h-4 w-40 animate-pulse rounded bg-[var(--admin-row-hover)]" />
+            <div className="ml-auto h-4 w-16 animate-pulse rounded bg-[var(--admin-row-hover)]" />
           </div>
         ))}
       </div>
@@ -274,10 +270,10 @@ export default function AdminInventoryPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[#1F1A14] sm:text-[27px]">
+          <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[var(--admin-text)] sm:text-[27px]">
             Inventory
           </h1>
-          <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[#7A7368]">
+          <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[var(--admin-muted)]">
             Monitor stock levels, batches and stock movements.
           </p>
         </div>
@@ -287,9 +283,9 @@ export default function AdminInventoryPage() {
             setAddForm({ productId: items[0]?.productId ?? "", quantity: "", batchNumber: "", manufactureDate: "", expiryDate: "", supplier: "", costPerBottle: "" });
             setAddOpen(true);
           }}
-          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[#2F6B3A] px-3.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#24552D]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--admin-green)] px-3.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#24552D]"
         >
-          <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+          <FontAwesomeIcon icon={faPlus} aria-hidden="true" className="h-3.5 w-3.5" />
           Add stock
         </button>
       </div>
@@ -314,7 +310,7 @@ export default function AdminInventoryPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-[#ECE7DE]">
+      <div className="flex gap-2 border-b border-[var(--admin-border)]">
         {(["stock", "history", "batches"] as Tab[]).map((t) => (
           <button
             key={t}
@@ -322,7 +318,7 @@ export default function AdminInventoryPage() {
             onClick={() => setTab(t)}
             className={cn(
               "px-4 py-2 text-[13px] font-medium capitalize transition-colors",
-              tab === t ? "border-b-2 border-[#2F6B3A] text-[#2F6B3A]" : "text-[#7A7368] hover:text-[#1F1A14]",
+              tab === t ? "border-b-2 border-[var(--admin-green)] text-[var(--admin-green)]" : "text-[var(--admin-muted)] hover:text-[var(--admin-text)]",
             )}
           >
             {t}
@@ -332,10 +328,10 @@ export default function AdminInventoryPage() {
 
       {tab === "stock" && (
         <>
-          <div className="rounded-2xl border border-[#E8E3DA] bg-white p-4 shadow-[0_1px_2px_rgba(23,18,10,0.04)] sm:p-5">
+          <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)] p-4 shadow-[0_1px_2px_rgba(23,18,10,0.04)] sm:p-5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <div className="relative w-full lg:max-w-[260px]">
-                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8378]" />
+                <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--admin-muted)]" />
                 <input
                   type="search"
                   value={search}
@@ -357,9 +353,9 @@ export default function AdminInventoryPage() {
               <button
                 type="button"
                 onClick={exportCsv}
-                className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-[#E5DFD5] bg-white px-3 text-[12.5px] font-medium text-[#3E382F] hover:bg-[#F6F3EE]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3 text-[12.5px] font-medium text-[var(--admin-text)] hover:bg-[var(--admin-row-hover)]"
               >
-                <Download className="h-3.5 w-3.5" /> Export CSV
+                <FontAwesomeIcon icon={faDownload} className="h-3.5 w-3.5" /> Export CSV
               </button>
             </div>
           </div>
@@ -367,14 +363,14 @@ export default function AdminInventoryPage() {
           {loading ? (
             <SkeletonRows />
           ) : sortedItems.length === 0 ? (
-            <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-[#DCD5C8] bg-white text-[13px] text-[#8A8378]">
+            <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-card)] text-[13px] text-[var(--admin-muted)]">
               No items match.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-[#ECE7DE] bg-white">
+            <div className="overflow-x-auto rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)]">
               <table className="w-full text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#F2EEE6] text-left text-[#8A8378]">
+                  <tr className="border-b border-[var(--admin-border)] text-left text-[var(--admin-muted)]">
                     <th className="px-4 py-3">Product</th>
                     <th className="px-4 py-3">SKU</th>
                     <th className="px-4 py-3">Size</th>
@@ -393,11 +389,11 @@ export default function AdminInventoryPage() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <img src={item.image} alt="" className="h-9 w-9 rounded-[8px] object-cover" />
-                          <span className="font-medium text-[#1F1A14]">{item.name}</span>
+                          <span className="font-medium text-[var(--admin-text)]">{item.name}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-[#5B5348]">{item.sku}</td>
-                      <td className="px-4 py-3 text-[#5B5348]">{item.bottleSize}</td>
+                      <td className="px-4 py-3 text-[var(--admin-text)]">{item.sku}</td>
+                      <td className="px-4 py-3 text-[var(--admin-text)]">{item.bottleSize}</td>
                       <td className="px-4 py-3">{item.onHand}</td>
                       <td className="px-4 py-3">{item.reserved}</td>
                       <td className="px-4 py-3">{item.available}</td>
@@ -407,7 +403,7 @@ export default function AdminInventoryPage() {
                           {STATUS_LABEL[item.status]}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-[#8A8378]">{new Date(item.lastUpdated).toLocaleString()}</td>
+                      <td className="px-4 py-3 text-[var(--admin-muted)]">{new Date(item.lastUpdated).toLocaleString()}</td>
                       <td className="px-4 py-3">
                         <div className="flex gap-2">
                           <button
@@ -417,7 +413,7 @@ export default function AdminInventoryPage() {
                               setAdjustForm({ batchId: "", quantity: "", direction: "remove", reason: "damaged", note: "" });
                               setAdjustOpen(true);
                             }}
-                            className="text-[12px] text-[#2F6B3A] hover:underline"
+                            className="text-[12px] text-[var(--admin-green)] hover:underline"
                           >
                             Adjust
                           </button>
@@ -428,7 +424,7 @@ export default function AdminInventoryPage() {
                               setLimitValue(String(item.lowStockLimit));
                               setLimitOpen(true);
                             }}
-                            className="text-[12px] text-[#2F6B3A] hover:underline"
+                            className="text-[12px] text-[var(--admin-green)] hover:underline"
                           >
                             Limit
                           </button>
@@ -483,14 +479,14 @@ export default function AdminInventoryPage() {
           {historyLoading ? (
             <SkeletonRows />
           ) : history.length === 0 ? (
-            <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-[#DCD5C8] bg-white text-[13px] text-[#8A8378]">
+            <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-card)] text-[13px] text-[var(--admin-muted)]">
               No history entries.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-[#ECE7DE] bg-white">
+            <div className="overflow-x-auto rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)]">
               <table className="w-full text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#F2EEE6] text-left text-[#8A8378]">
+                  <tr className="border-b border-[var(--admin-border)] text-left text-[var(--admin-muted)]">
                     <th className="px-4 py-3">Date/Time</th>
                     <th className="px-4 py-3">Product</th>
                     <th className="px-4 py-3">Batch</th>
@@ -506,11 +502,11 @@ export default function AdminInventoryPage() {
                 <tbody className="divide-y divide-[#F2EEE6]">
                   {history.map((h) => (
                     <tr key={h.id}>
-                      <td className="px-4 py-3 text-[#8A8378]">{new Date(h.createdAt).toLocaleString()}</td>
-                      <td className="px-4 py-3 font-medium text-[#1F1A14]">{h.productName}</td>
+                      <td className="px-4 py-3 text-[var(--admin-muted)]">{new Date(h.createdAt).toLocaleString()}</td>
+                      <td className="px-4 py-3 font-medium text-[var(--admin-text)]">{h.productName}</td>
                       <td className="px-4 py-3">{h.batchNumber ?? "—"}</td>
                       <td className="px-4 py-3 capitalize">{h.type}</td>
-                      <td className={cn("px-4 py-3 font-medium", h.change >= 0 ? "text-[#2F6B3A]" : "text-[#A63A2F]")}>
+                      <td className={cn("px-4 py-3 font-medium", h.change >= 0 ? "text-[var(--admin-green)]" : "text-[#A63A2F]")}>
                         {h.change >= 0 ? "+" : ""}{h.change}
                       </td>
                       <td className="px-4 py-3">{h.stockBefore}</td>
@@ -537,7 +533,7 @@ export default function AdminInventoryPage() {
                 onClick={() => setBatchFilter(f)}
                 className={cn(
                   "rounded-[10px] border px-3 py-1.5 text-[12.5px] font-medium",
-                  batchFilter === f ? "border-[#2F6B3A] bg-[#EAF4EC] text-[#2F6B3A]" : "border-[#E5DFD5] bg-white text-[#5B5348]",
+                  batchFilter === f ? "border-[var(--admin-green)] bg-[#EAF4EC] text-[var(--admin-green)]" : "border-[var(--admin-border)] bg-[var(--admin-card)] text-[var(--admin-text)]",
                 )}
               >
                 {f === "all" ? "All" : f === "expired" ? "Expired" : `Expiring in ${f} days`}
@@ -547,14 +543,14 @@ export default function AdminInventoryPage() {
           {batchesLoading ? (
             <SkeletonRows />
           ) : batches.length === 0 ? (
-            <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-[#DCD5C8] bg-white text-[13px] text-[#8A8378]">
+            <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-[var(--admin-border)] bg-[var(--admin-card)] text-[13px] text-[var(--admin-muted)]">
               No batches.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-[#ECE7DE] bg-white">
+            <div className="overflow-x-auto rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-card)]">
               <table className="w-full text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-[#F2EEE6] text-left text-[#8A8378]">
+                  <tr className="border-b border-[var(--admin-border)] text-left text-[var(--admin-muted)]">
                     <th className="px-4 py-3">Product</th>
                     <th className="px-4 py-3">Batch</th>
                     <th className="px-4 py-3">Manufacture</th>
@@ -570,7 +566,7 @@ export default function AdminInventoryPage() {
                     const soon = !expired && (new Date(b.expiryDate).getTime() - Date.now()) / (24 * 60 * 60 * 1000) <= 30;
                     return (
                       <tr key={b.id} className={expired ? "bg-[#FBE9E7]" : soon ? "bg-[#FBF3E0]" : ""}>
-                        <td className="px-4 py-3 font-medium text-[#1F1A14]">{b.productName}</td>
+                        <td className="px-4 py-3 font-medium text-[var(--admin-text)]">{b.productName}</td>
                         <td className="px-4 py-3">{b.batchNumber}</td>
                         <td className="px-4 py-3">{b.manufactureDate}</td>
                         <td className="px-4 py-3">{b.expiryDate}</td>
@@ -582,7 +578,7 @@ export default function AdminInventoryPage() {
                           ) : soon ? (
                             <span className="rounded-full bg-[#FBF3E0] px-2 py-0.5 text-[11px] font-medium text-[#8A5A00]">Expiring soon</span>
                           ) : (
-                            <span className="rounded-full bg-[#EAF4EC] px-2 py-0.5 text-[11px] font-medium text-[#2F6B3A]">OK</span>
+                            <span className="rounded-full bg-[#EAF4EC] px-2 py-0.5 text-[11px] font-medium text-[var(--admin-green)]">OK</span>
                           )}
                         </td>
                       </tr>
@@ -625,7 +621,7 @@ export default function AdminInventoryPage() {
             />
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[11.5px] text-[#8A8378]">Manufacture date</label>
+                <label className="text-[11.5px] text-[var(--admin-muted)]">Manufacture date</label>
                 <input
                   type="date"
                   value={addForm.manufactureDate}
@@ -634,7 +630,7 @@ export default function AdminInventoryPage() {
                 />
               </div>
               <div>
-                <label className="text-[11.5px] text-[#8A8378]">Expiry date</label>
+                <label className="text-[11.5px] text-[var(--admin-muted)]">Expiry date</label>
                 <input
                   type="date"
                   value={addForm.expiryDate}
@@ -659,15 +655,15 @@ export default function AdminInventoryPage() {
               className="admin-control h-10 w-full text-[13px]"
             />
             {newQtyPreview !== null && (
-              <p className="text-[12.5px] text-[#5B5348]">
+              <p className="text-[12.5px] text-[var(--admin-text)]">
                 New on-hand quantity: <span className="font-semibold">{newQtyPreview}</span>
               </p>
             )}
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setAddOpen(false)} className="h-9 rounded-[10px] border border-[#E5DFD5] px-3 text-[12.5px]">
+              <button type="button" onClick={() => setAddOpen(false)} className="h-9 rounded-[10px] border border-[var(--admin-border)] px-3 text-[12.5px]">
                 Cancel
               </button>
-              <button type="button" onClick={handleAddStock} className="h-9 rounded-[10px] bg-[#2F6B3A] px-3 text-[12.5px] text-white">
+              <button type="button" onClick={handleAddStock} className="h-9 rounded-[10px] bg-[var(--admin-green)] px-3 text-[12.5px] text-white">
                 Add stock
               </button>
             </div>
@@ -726,15 +722,15 @@ export default function AdminInventoryPage() {
               rows={3}
             />
             {newQtyPreview !== null && (
-              <p className="text-[12.5px] text-[#5B5348]">
+              <p className="text-[12.5px] text-[var(--admin-text)]">
                 New on-hand quantity: <span className="font-semibold">{newQtyPreview}</span>
               </p>
             )}
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setAdjustOpen(false)} className="h-9 rounded-[10px] border border-[#E5DFD5] px-3 text-[12.5px]">
+              <button type="button" onClick={() => setAdjustOpen(false)} className="h-9 rounded-[10px] border border-[var(--admin-border)] px-3 text-[12.5px]">
                 Cancel
               </button>
-              <button type="button" onClick={handleAdjustStock} className="h-9 rounded-[10px] bg-[#2F6B3A] px-3 text-[12.5px] text-white">
+              <button type="button" onClick={handleAdjustStock} className="h-9 rounded-[10px] bg-[var(--admin-green)] px-3 text-[12.5px] text-white">
                 Confirm
               </button>
             </div>
@@ -755,10 +751,10 @@ export default function AdminInventoryPage() {
               className="admin-control h-10 w-full text-[13px]"
             />
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setLimitOpen(false)} className="h-9 rounded-[10px] border border-[#E5DFD5] px-3 text-[12.5px]">
+              <button type="button" onClick={() => setLimitOpen(false)} className="h-9 rounded-[10px] border border-[var(--admin-border)] px-3 text-[12.5px]">
                 Cancel
               </button>
-              <button type="button" onClick={handleUpdateLimit} className="h-9 rounded-[10px] bg-[#2F6B3A] px-3 text-[12.5px] text-white">
+              <button type="button" onClick={handleUpdateLimit} className="h-9 rounded-[10px] bg-[var(--admin-green)] px-3 text-[12.5px] text-white">
                 Save
               </button>
             </div>
@@ -785,14 +781,14 @@ function SummaryCard({
       type="button"
       onClick={onClick}
       className={cn(
-        "rounded-2xl border bg-white p-4 text-left shadow-[0_1px_2px_rgba(23,18,10,0.04)]",
-        tone === "warn" ? "border-[#E8D9A8]" : tone === "danger" ? "border-[#E8C4BF]" : "border-[#E8E3DA]",
-        onClick ? "cursor-pointer hover:bg-[#F6F3EE]" : "cursor-default",
+        "rounded-2xl border bg-[var(--admin-card)] p-4 text-left shadow-[0_1px_2px_rgba(23,18,10,0.04)]",
+        tone === "warn" ? "border-[#E8D9A8]" : tone === "danger" ? "border-[#E8C4BF]" : "border-[var(--admin-border)]",
+        onClick ? "cursor-pointer hover:bg-[var(--admin-row-hover)]" : "cursor-default",
       )}
     >
-      <p className="text-[11.5px] text-[#8A8378]">{label}</p>
-      <p className="mt-1 text-[20px] font-semibold text-[#1F1A14]">{value}</p>
-      {tone && <AlertTriangle className="mt-1 h-3.5 w-3.5 text-[#8A5A00]" />}
+      <p className="text-[11.5px] text-[var(--admin-muted)]">{label}</p>
+      <p className="mt-1 text-[20px] font-semibold text-[var(--admin-text)]">{value}</p>
+      {tone && <FontAwesomeIcon icon={faTriangleExclamation} className="mt-1 h-3.5 w-3.5 text-[#8A5A00]" />}
     </button>
   );
 }
@@ -801,10 +797,10 @@ function Modal({ title, children, onClose }: { title: string; children: React.Re
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"
+        className="w-full max-w-md rounded-2xl bg-[var(--admin-card)] p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-3 text-[15px] font-semibold text-[#1F1A14]">{title}</h3>
+        <h3 className="mb-3 text-[15px] font-semibold text-[var(--admin-text)]">{title}</h3>
         {children}
       </div>
     </div>

@@ -1,8 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Bebas_Neue, DM_Sans, Inter, Inter_Tight, Oswald } from "next/font/google";
+import { Anton, Bebas_Neue, DM_Sans, Inter, Inter_Tight, Open_Sans, Oswald } from "next/font/google";
+import { config } from "@fortawesome/fontawesome-svg-core";
+import "@fortawesome/fontawesome-svg-core/styles.css";
 import { SiteChrome } from "@/components/site-chrome";
 import "@flaticon/flaticon-uicons/css/regular/rounded.css";
 import "./globals.css";
+
+config.autoAddCss = false;
 
 const bebasNeue = Bebas_Neue({
   weight: "400",
@@ -46,6 +50,13 @@ const oswald = Oswald({
   display: "swap",
 });
 
+const openSans = Open_Sans({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
+  variable: "--font-open-sans",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Bucks Sauce — Small-Batch Hot Sauce",
   description: "Small-batch BBQ and hot sauces that make other sauces insecure.",
@@ -61,7 +72,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${bebasNeue.variable} ${dmSans.variable} ${interTight.variable} ${inter.variable} ${anton.variable} ${oswald.variable}`}>
+    <html lang="en" className={`${bebasNeue.variable} ${dmSans.variable} ${interTight.variable} ${inter.variable} ${anton.variable} ${oswald.variable} ${openSans.variable}`}>
       <body className="font-body antialiased">
         <noscript>
           <style>{`

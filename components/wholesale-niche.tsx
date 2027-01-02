@@ -1,5 +1,6 @@
 "use client";
 
+
 import { motion, useReducedMotion } from "framer-motion";
 
 const CREAM = "#F5E4C8";

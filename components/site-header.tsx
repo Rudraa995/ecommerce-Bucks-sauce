@@ -1,5 +1,7 @@
 "use client";
 
+
+
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -14,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 export const NAV_LINKS = [
   { label: "Shop", href: "/shop" },
+  { label: "Products", href: "/products" },
   { label: "Wholesale", href: "/wholesale" },
   { label: "About", href: "/about" },
   { label: "Store", href: "/store" },

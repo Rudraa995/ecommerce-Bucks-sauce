@@ -1,5 +1,6 @@
 "use client";
 
+
 import { motion, useReducedMotion } from "framer-motion";
 import type { Variants } from "framer-motion";
 import { useIntroReady } from "@/components/intro-ready";
