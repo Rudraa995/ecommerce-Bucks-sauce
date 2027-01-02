@@ -79,6 +79,110 @@ try {
       },
     );
 
+    const assignMissingBody = await api(
+      baseUrl,
+      `/api/admin/categories/${encodeURIComponent(categoryId)}/assign`,
+      { method: "POST", body: {} },
+    );
+    check(
+      "POST assign without productIds returns 400",
+      assignMissingBody.status === 400,
+      { status: assignMissingBody.status, data: assignMissingBody.data },
+    );
+
+    const assignNonArray = await api(
+      baseUrl,
+      `/api/admin/categories/${encodeURIComponent(categoryId)}/assign`,
+      { method: "POST", body: { productIds: productId } },
+    );
+    check(
+      "POST assign with non-array productIds returns 400",
+      assignNonArray.status === 400,
+      { status: assignNonArray.status, data: assignNonArray.data },
+    );
+
+    const assignMalformed = await api(
+      baseUrl,
+      `/api/admin/categories/${encodeURIComponent(categoryId)}/assign`,
+      { method: "POST", body: "{not-json" },
+    );
+    check(
+      "POST assign with malformed JSON returns 400",
+      assignMalformed.status === 400,
+      { status: assignMalformed.status, data: assignMalformed.data },
+    );
+
+    const productAfterRejectedAssigns = await api(
+      baseUrl,
+      `/api/admin/products/${encodeURIComponent(productId)}`,
+    );
+    check(
+      "product associations preserved after rejected assign requests",
+      Array.isArray(productAfterRejectedAssigns.data?.product?.categoryIds) &&
+        productAfterRejectedAssigns.data.product.categoryIds.includes(categoryId),
+      {
+        status: productAfterRejectedAssigns.status,
+        categoryIds: productAfterRejectedAssigns.data?.product?.categoryIds,
+      },
+    );
+
+    const putMissingProductIds = await api(
+      baseUrl,
+      `/api/admin/categories/${encodeURIComponent(categoryId)}`,
+      {
+        method: "PUT",
+        body: {
+          name: `${name} Invalid`,
+          slug,
+          description: "Should be rejected",
+          image: "",
+          status: "Hidden",
+          displayOrder: "7",
+        },
+      },
+    );
+    check(
+      "PUT without productIds returns 400",
+      putMissingProductIds.status === 400,
+      { status: putMissingProductIds.status, data: putMissingProductIds.data },
+    );
+
+    const putNonArrayProductIds = await api(
+      baseUrl,
+      `/api/admin/categories/${encodeURIComponent(categoryId)}`,
+      {
+        method: "PUT",
+        body: {
+          name: `${name} Invalid`,
+          slug,
+          description: "Should be rejected",
+          image: "",
+          status: "Hidden",
+          displayOrder: "7",
+          productIds: productId,
+        },
+      },
+    );
+    check(
+      "PUT with non-array productIds returns 400",
+      putNonArrayProductIds.status === 400,
+      { status: putNonArrayProductIds.status, data: putNonArrayProductIds.data },
+    );
+
+    const productAfterRejectedPuts = await api(
+      baseUrl,
+      `/api/admin/products/${encodeURIComponent(productId)}`,
+    );
+    check(
+      "product associations preserved after rejected PUT requests",
+      Array.isArray(productAfterRejectedPuts.data?.product?.categoryIds) &&
+        productAfterRejectedPuts.data.product.categoryIds.includes(categoryId),
+      {
+        status: productAfterRejectedPuts.status,
+        categoryIds: productAfterRejectedPuts.data?.product?.categoryIds,
+      },
+    );
+
     const updated = await api(
       baseUrl,
       `/api/admin/categories/${encodeURIComponent(categoryId)}`,

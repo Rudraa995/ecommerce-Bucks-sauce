@@ -42,6 +42,12 @@ export async function PUT(
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "Invalid category data." }, { status: 400 });
   }
+  if (!Array.isArray(body.productIds)) {
+    return NextResponse.json(
+      { error: "Product IDs must be an array." },
+      { status: 400 },
+    );
+  }
 
   try {
     const category = await updateAdminCategory(id, body);

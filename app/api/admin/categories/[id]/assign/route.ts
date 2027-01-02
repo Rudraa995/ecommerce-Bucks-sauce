@@ -15,9 +15,18 @@ export async function POST(
 
   const { id } = await params;
   const body = (await request.json().catch(() => null)) as { productIds?: unknown } | null;
-  const productIds = Array.isArray(body?.productIds)
-    ? body.productIds.map((productId) => String(productId))
-    : [];
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Array.isArray(body) ||
+    !Array.isArray(body.productIds)
+  ) {
+    return NextResponse.json(
+      { error: "Product IDs must be an array." },
+      { status: 400 },
+    );
+  }
+  const productIds = body.productIds.map((productId) => String(productId));
 
   try {
     await assignCategoryProducts(id, productIds);
