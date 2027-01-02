@@ -1,116 +1,62 @@
-import { getOrders } from "@/lib/admin/orders/orders-service";
-import { MOCK_CUSTOMERS } from "./mock-customers";
+import { getAdminSession } from "@/lib/admin-auth";
 import type { Customer, CustomerFilters, CustomerSummary } from "./types";
 
-const NETWORK_DELAY_MS = 160;
+const NETWORK_DELAY_MS = 120;
 
 function delay(ms = NETWORK_DELAY_MS) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function normalize(value: string) {
-  return value.trim().toLowerCase();
-}
-
-function ordersForCustomer(customer: Customer, allOrders: Awaited<ReturnType<typeof getOrders>>["orders"]) {
-  return allOrders.filter(
-    (order) =>
-      order.customerEmail.toLowerCase() === customer.email.toLowerCase() ||
-      order.customerPhone.replace(/\s+/g, "") === customer.phone.replace(/\s+/g, ""),
-  );
-}
-
-function summaryFor(customer: Customer, allOrders: Awaited<ReturnType<typeof getOrders>>["orders"]): CustomerSummary {
-  const customerOrders = ordersForCustomer(customer, allOrders);
-  // Refunded orders are tracked via paymentStatus; ensure refunded excluded.
-  const eligible = customerOrders.filter(
-    (order) => order.paymentStatus === "Paid" && order.orderStatus !== "Cancelled",
-  );
-  const totalSpent = eligible.reduce((sum, order) => sum + order.total, 0);
-  const orderCount = customerOrders.length;
-  const averageOrderValue = eligible.length ? totalSpent / eligible.length : 0;
-  const lastOrderDate =
-    customerOrders.length > 0
-      ? customerOrders
-          .map((order) => order.createdAt)
-          .sort()
-          .at(-1) ?? null
-      : null;
-
-  return {
-    customer,
-    orderCount,
-    totalSpent: Math.round(totalSpent * 100) / 100,
-    averageOrderValue: Math.round(averageOrderValue * 100) / 100,
-    lastOrderDate,
-  };
+async function adminFetch<T>(input: string, init: RequestInit = {}): Promise<T> {
+  const session = getAdminSession();
+  const headers = new Headers(init.headers);
+  if (!(init.body instanceof FormData) && init.body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (session) headers.set("x-bucks-admin-session", JSON.stringify(session));
+  const res = await fetch(input, { ...init, headers, cache: "no-store" });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    const message = typeof data.error === "string" && data.error ? data.error : "Request failed.";
+    throw new Error(message);
+  }
+  return data as T;
 }
 
 export async function getCustomers(filters: CustomerFilters = {}) {
   await delay();
-  const { search = "", from, to, hasOrders = "all", sort = "joinDate", dir = "desc", page = 1, pageSize = 10 } = filters;
-
-  const ordersResult = await getOrders({ pageSize: 1000 });
-  const allOrders = ordersResult.orders;
-
-  let summaries = MOCK_CUSTOMERS.map((customer) => summaryFor(customer, allOrders));
-
-  if (search.trim()) {
-    const q = normalize(search);
-    summaries = summaries.filter(({ customer }) =>
-      customer.name.toLowerCase().includes(q) ||
-      customer.email.toLowerCase().includes(q) ||
-      customer.phone.replace(/\s+/g, "").toLowerCase().includes(q),
-    );
-  }
-
-  if (from) {
-    const start = new Date(`${from}T00:00:00+05:30`).getTime();
-    summaries = summaries.filter(({ customer }) => new Date(customer.joinDate).getTime() >= start);
-  }
-  if (to) {
-    const end = new Date(`${to}T23:59:59+05:30`).getTime();
-    summaries = summaries.filter(({ customer }) => new Date(customer.joinDate).getTime() <= end);
-  }
-
-  if (hasOrders === "yes") {
-    summaries = summaries.filter(({ orderCount }) => orderCount > 0);
-  } else if (hasOrders === "no") {
-    summaries = summaries.filter(({ orderCount }) => orderCount === 0);
-  }
-
-  summaries.sort((a, b) => {
-    let diff = 0;
-    if (sort === "orders") diff = a.orderCount - b.orderCount;
-    else if (sort === "totalSpent") diff = a.totalSpent - b.totalSpent;
-    else diff = new Date(a.customer.joinDate).getTime() - new Date(b.customer.joinDate).getTime();
-    return dir === "asc" ? diff : -diff;
-  });
-
-  const total = summaries.length;
-  const safePage = Math.max(1, page);
-  const start = (safePage - 1) * pageSize;
-  const paged = summaries.slice(start, start + pageSize);
-
-  return { customers: paged, total, page: safePage, pageSize };
+  const params = new URLSearchParams();
+  if (filters.search?.trim()) params.set("search", filters.search.trim());
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  if (filters.hasOrders && filters.hasOrders !== "all") params.set("hasOrders", filters.hasOrders);
+  if (filters.sort) params.set("sort", filters.sort);
+  if (filters.dir) params.set("dir", filters.dir);
+  if (filters.page) params.set("page", String(filters.page));
+  if (filters.pageSize) params.set("pageSize", String(filters.pageSize));
+  const query = params.toString();
+  const data = await adminFetch<{ customers: CustomerSummary[]; total: number; page: number; pageSize: number }>(
+    `/api/admin/customers${query ? `?${query}` : ""}`,
+  );
+  return {
+    customers: (data.customers ?? []).map((c) => ({ ...c, customer: { ...c.customer } })),
+    total: data.total ?? 0,
+    page: data.page ?? 1,
+    pageSize: data.pageSize ?? 10,
+  };
 }
 
 export async function getCustomer(id: string) {
   await delay(120);
-  const customer = MOCK_CUSTOMERS.find((entry) => entry.id === id);
-  if (!customer) return null;
-  const ordersResult = await getOrders({ pageSize: 1000 });
-  return { customer, summary: summaryFor(customer, ordersResult.orders) };
+  const data = await adminFetch<{ customer: Customer; summary: CustomerSummary }>(`/api/admin/customers/${encodeURIComponent(id)}`);
+  return { customer: { ...data.customer }, summary: { ...data.summary, customer: { ...data.summary.customer } } };
 }
 
-export async function getCustomerOrders(customer: Customer) {
+export async function getCustomerOrders(customer: { email: string; phone: string }) {
   await delay(120);
-  const ordersResult = await getOrders({ pageSize: 1000 });
-  return ordersResult.orders
-    .filter(
-      (order) =>
-        order.customerEmail.toLowerCase() === customer.email.toLowerCase() ||
-        order.customerPhone.replace(/\s+/g, "") === customer.phone.replace(/\s+/g, ""),
-    )
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  // fetch all orders and filter client-side (matches previous behavior)
+  const res = await adminFetch<{ orders: any[]; total: number }>(`/api/admin/orders?pageSize=10000`);
+  return (res.orders ?? [])
+    .filter((o: any) => o.customerEmail?.toLowerCase() === customer.email?.toLowerCase() || (customer.phone && o.customerPhone?.replace(/\s+/g, "") === customer.phone?.replace(/\s+/g, "")))
+    .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }

@@ -35,6 +35,8 @@ export function ContactPage() {
   const reducedMotion = useReducedMotion();
   const requireAuth = useRequireAuth();
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ name?: string; email?: string; message?: string }>({});
   const [form, setForm] = useState({ name: "", email: "", message: "" });
 
@@ -52,7 +54,24 @@ export function ContactPage() {
     ev.preventDefault();
     if (!(await requireAuth())) return;
     if (!validate()) return;
-    setSubmitted(true);
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "contact", name: form.name.trim(), email: form.email.trim(), message: form.message.trim() }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || "Could not send message.");
+      }
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not send message.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const fieldStyle: React.CSSProperties = {
@@ -247,7 +266,7 @@ export function ContactPage() {
               letterSpacing: "-0.02em",
             }}
           >
-            Thanks! We&apos;ll be in touch.
+            Message sent! We&apos;ll be in touch.
           </p>
         ) : (
           <form
@@ -308,8 +327,12 @@ export function ContactPage() {
               )}
             </div>
 
+            {submitError && (
+              <span style={{ color: CREAM, fontSize: "14px", opacity: 0.7 }}>{submitError}</span>
+            )}
             <button
               type="submit"
+              disabled={submitting}
               style={{
                 width: "100%",
                 height: "100px",

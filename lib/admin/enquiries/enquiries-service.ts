@@ -1,4 +1,4 @@
-import { MOCK_ENQUIRIES } from "./mock-enquiries";
+import { getAdminSession } from "@/lib/admin-auth";
 import type {
   Enquiry,
   EnquiryFilters,
@@ -7,146 +7,89 @@ import type {
   EnquiryStatus,
 } from "./types";
 
-const NETWORK_DELAY_MS = 160;
-
-let enquiries: Enquiry[] = structuredClone(MOCK_ENQUIRIES);
+const NETWORK_DELAY_MS = 120;
 
 function delay(ms = NETWORK_DELAY_MS) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function normalize(value: string) {
-  return value.trim().toLowerCase();
-}
-
-function inDateRange(iso: string, from?: string, to?: string) {
-  const created = new Date(iso).getTime();
-  if (from) {
-    const start = new Date(`${from}T00:00:00+05:30`).getTime();
-    if (created < start) return false;
+async function adminFetch<T>(input: string, init: RequestInit = {}): Promise<T> {
+  const session = getAdminSession();
+  const headers = new Headers(init.headers);
+  if (!(init.body instanceof FormData) && init.body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
-  if (to) {
-    const end = new Date(`${to}T23:59:59+05:30`).getTime();
-    if (created > end) return false;
+  if (session) {
+    headers.set("x-bucks-admin-session", JSON.stringify(session));
   }
-  return true;
-}
-
-function matchesSearch(enquiry: Enquiry, query: string) {
-  if (!query) return true;
-  const q = normalize(query);
-  if (enquiry.type === "wholesale") {
-    return (
-      enquiry.businessName.toLowerCase().includes(q) ||
-      enquiry.contactPerson.toLowerCase().includes(q) ||
-      enquiry.email.toLowerCase().includes(q) ||
-      enquiry.phone.replace(/\s+/g, "").toLowerCase().includes(q) ||
-      enquiry.city.toLowerCase().includes(q)
-    );
+  const res = await fetch(input, { ...init, headers, cache: "no-store" });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    const message = typeof data.error === "string" && data.error ? data.error : "Request failed.";
+    throw new Error(message);
   }
-  return (
-    enquiry.name.toLowerCase().includes(q) ||
-    enquiry.email.toLowerCase().includes(q) ||
-    enquiry.subject.toLowerCase().includes(q) ||
-    (enquiry.phone ?? "").replace(/\s+/g, "").toLowerCase().includes(q)
-  );
+  return data as T;
 }
 
 export async function getEnquiries(filters: EnquiryFilters = {}) {
   await delay();
-  const {
-    type,
-    search = "",
-    status = "All",
-    from,
-    to,
-    city,
-    sort = "date",
-    dir = "desc",
-    page = 1,
-    pageSize = 10,
-  } = filters;
-
-  let result = enquiries.filter((enquiry) => {
-    if (type && enquiry.type !== type) return false;
-    if (!matchesSearch(enquiry, search)) return false;
-    if (status !== "All" && enquiry.status !== status) return false;
-    if (!inDateRange(enquiry.createdAt, from, to)) return false;
-    if (city && enquiry.type === "wholesale" && enquiry.city !== city) return false;
-    return true;
-  });
-
-  result.sort((a, b) => {
-    const diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-    return dir === "asc" ? diff : -diff;
-  });
-
-  const total = result.length;
-  const safePage = Math.max(1, page);
-  const start = (safePage - 1) * pageSize;
-  const paged = result.slice(start, start + pageSize);
-
-  return { enquiries: paged.map((enquiry) => ({ ...enquiry, notes: [...enquiry.notes] })), total, page: safePage, pageSize };
+  const params = new URLSearchParams();
+  if (filters.type) params.set("type", filters.type);
+  if (filters.search?.trim()) params.set("search", filters.search.trim());
+  if (filters.status && filters.status !== "All") params.set("status", filters.status);
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  if (filters.city) params.set("city", filters.city);
+  if (filters.sort) params.set("sort", filters.sort);
+  if (filters.dir) params.set("dir", filters.dir);
+  if (filters.page) params.set("page", String(filters.page));
+  if (filters.pageSize) params.set("pageSize", String(filters.pageSize));
+  const query = params.toString();
+  const data = await adminFetch<{ enquiries: Enquiry[]; total: number; page: number; pageSize: number }>(
+    `/api/admin/enquiries${query ? `?${query}` : ""}`,
+  );
+  return {
+    enquiries: (data.enquiries ?? []).map((e) => ({ ...e, notes: [...(e.notes ?? [])] })),
+    total: data.total ?? 0,
+    page: data.page ?? 1,
+    pageSize: data.pageSize ?? 10,
+  };
 }
 
 export async function getEnquiry(id: string) {
   await delay(120);
-  const enquiry = enquiries.find((entry) => entry.id === id);
-  return enquiry ? { ...enquiry, notes: [...enquiry.notes] } : null;
+  const data = await adminFetch<{ enquiry: Enquiry }>(`/api/admin/enquiries/${encodeURIComponent(id)}`);
+  const e = data.enquiry;
+  return e ? { ...e, notes: [...(e.notes ?? [])] } : null;
 }
 
 export async function updateStatus(id: string, status: EnquiryStatus) {
   await delay(120);
-  const enquiry = enquiries.find((entry) => entry.id === id);
-  if (!enquiry) throw new Error("Enquiry not found.");
-  enquiry.status = status;
-  return { ...enquiry, notes: [...enquiry.notes] };
+  const data = await adminFetch<{ enquiry: Enquiry }>(`/api/admin/enquiries/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ action: "status", status }),
+  });
+  const e = data.enquiry;
+  return { ...e, notes: [...(e.notes ?? [])] };
 }
 
 export async function addNote(id: string, text: string, adminName: string) {
   await delay(120);
-  const enquiry = enquiries.find((entry) => entry.id === id);
-  if (!enquiry) throw new Error("Enquiry not found.");
-  if (!text.trim()) throw new Error("Note cannot be empty.");
-  const note: EnquiryNote = {
-    id: `note-${enquiry.notes.length + 1}`,
-    text: text.trim(),
-    adminName,
-    createdAt: new Date().toISOString(),
-  };
-  enquiry.notes = [...enquiry.notes, note];
-  return { ...enquiry, notes: [...enquiry.notes] };
+  const data = await adminFetch<{ enquiry: Enquiry }>(`/api/admin/enquiries/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ action: "note", text }),
+  });
+  const e = data.enquiry;
+  return { ...e, notes: [...(e.notes ?? [])] };
 }
 
 export async function deleteEnquiry(id: string) {
   await delay(120);
-  const exists = enquiries.some((entry) => entry.id === id);
-  if (!exists) throw new Error("Enquiry not found.");
-  enquiries = enquiries.filter((entry) => entry.id !== id);
+  await adminFetch<{ ok: boolean }>(`/api/admin/enquiries/${encodeURIComponent(id)}`, { method: "DELETE" });
   return true;
 }
 
 export async function getEnquiryStats() {
   await delay(80);
-  const now = new Date();
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  // Use IST month boundary.
-  const istNow = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-  const istMonthStart = new Date(istNow.getFullYear(), istNow.getMonth(), 1);
-  // Convert IST midnight to UTC by subtracting 5:30.
-  const monthStartUtc = new Date(istMonthStart.getTime() - (5 * 60 + 30) * 60 * 1000);
-
-  let newCount = 0;
-  let repliedCount = 0;
-  let closedCount = 0;
-  let thisMonthCount = 0;
-
-  enquiries.forEach((enquiry) => {
-    if (enquiry.status === "New") newCount += 1;
-    if (enquiry.status === "Replied") repliedCount += 1;
-    if (enquiry.status === "Closed") closedCount += 1;
-    if (new Date(enquiry.createdAt).getTime() >= monthStartUtc.getTime()) thisMonthCount += 1;
-  });
-
-  return { newCount, repliedCount, closedCount, thisMonthCount };
+  return adminFetch<EnquiryStats>(`/api/admin/enquiries/stats`);
 }

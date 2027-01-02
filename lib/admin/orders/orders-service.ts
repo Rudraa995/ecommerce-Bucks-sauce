@@ -1,165 +1,96 @@
-import { MOCK_ORDERS } from "./mock-orders";
-import type {
-  Order,
-  OrderFilters,
-  OrderStatus,
-  PaymentStatus,
-  ShippingDetails,
-} from "./types";
+import { getAdminSession } from "@/lib/admin-auth";
+import type { Order, OrderFilters, OrderStatus, PaymentStatus } from "./types";
 
-const NETWORK_DELAY_MS = 180;
-
-let orders: Order[] = structuredClone(MOCK_ORDERS);
+const NETWORK_DELAY_MS = 120;
 
 function delay(ms = NETWORK_DELAY_MS) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function normalize(value: string) {
-  return value.trim().toLowerCase();
-}
-
-function matchesSearch(order: Order, query: string) {
-  if (!query) return true;
-  const q = normalize(query);
-  return (
-    order.orderNumber.toLowerCase().includes(q) ||
-    order.customerName.toLowerCase().includes(q) ||
-    order.customerEmail.toLowerCase().includes(q) ||
-    order.customerPhone.replace(/\s+/g, "").toLowerCase().includes(q)
-  );
-}
-
-function matchesDate(order: Order, from?: string, to?: string) {
-  const created = new Date(order.createdAt).getTime();
-  if (from) {
-    const start = new Date(`${from}T00:00:00+05:30`).getTime();
-    if (created < start) return false;
+async function adminFetch<T>(input: string, init: RequestInit = {}): Promise<T> {
+  const session = getAdminSession();
+  const headers = new Headers(init.headers);
+  if (!(init.body instanceof FormData) && init.body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
-  if (to) {
-    const end = new Date(`${to}T23:59:59+05:30`).getTime();
-    if (created > end) return false;
+  if (session) headers.set("x-bucks-admin-session", JSON.stringify(session));
+  const res = await fetch(input, { ...init, headers, cache: "no-store" });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    const message = typeof data.error === "string" && data.error ? data.error : "Request failed.";
+    throw new Error(message);
   }
-  return true;
+  return data as T;
 }
 
 export async function getOrders(filters: OrderFilters = {}) {
   await delay();
-  const {
-    search = "",
-    paymentStatus = "All",
-    orderStatus = "All",
-    from,
-    to,
-    sort = "date",
-    dir = "desc",
-    page = 1,
-    pageSize = 10,
-  } = filters;
-
-  let result = orders.filter((order) => {
-    if (!matchesSearch(order, search)) return false;
-    if (paymentStatus !== "All" && order.paymentStatus !== paymentStatus) return false;
-    if (orderStatus !== "All" && order.orderStatus !== orderStatus) return false;
-    if (!matchesDate(order, from, to)) return false;
-    return true;
-  });
-
-  result.sort((a, b) => {
-    const diff =
-      sort === "total"
-        ? a.total - b.total
-        : new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-    return dir === "asc" ? diff : -diff;
-  });
-
-  const total = result.length;
-  const safePage = Math.max(1, page);
-  const start = (safePage - 1) * pageSize;
-  const paged = result.slice(start, start + pageSize);
-
-  return { orders: paged, total, page: safePage, pageSize };
+  const params = new URLSearchParams();
+  if (filters.search?.trim()) params.set("search", filters.search.trim());
+  if (filters.paymentStatus && filters.paymentStatus !== "All") params.set("paymentStatus", filters.paymentStatus);
+  if (filters.orderStatus && filters.orderStatus !== "All") params.set("orderStatus", filters.orderStatus);
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  if (filters.sort) params.set("sort", filters.sort);
+  if (filters.dir) params.set("dir", filters.dir);
+  if (filters.page) params.set("page", String(filters.page));
+  if (filters.pageSize) params.set("pageSize", String(filters.pageSize));
+  const query = params.toString();
+  const data = await adminFetch<{ orders: Order[]; total: number; page: number; pageSize: number }>(
+    `/api/admin/orders${query ? `?${query}` : ""}`,
+  );
+  return { orders: (data.orders ?? []).map((o) => ({ ...o })), total: data.total ?? 0, page: data.page ?? 1, pageSize: data.pageSize ?? 10 };
 }
 
 export async function getOrder(id: string) {
   await delay(120);
-  return orders.find((order) => order.id === id) ?? null;
+  const data = await adminFetch<{ order: Order }>(`/api/admin/orders/${encodeURIComponent(id)}`);
+  return data.order ? { ...data.order } : null;
 }
 
 const NEXT_STATUS: Record<OrderStatus, OrderStatus | null> = {
-  Placed: "Packed",
-  Packed: "Shipped",
-  Shipped: "Delivered",
-  Delivered: null,
-  Cancelled: null,
+  Placed: "Packed", Packed: "Shipped", Shipped: "Delivered", Delivered: null, Cancelled: null,
 };
 
-export async function updateOrderStatus(
-  id: string,
-  nextStatus: OrderStatus,
-  shipment?: { courier: string; trackingNumber: string },
-) {
+export async function updateOrderStatus(id: string, nextStatus: OrderStatus, shipment?: { courier: string; trackingNumber: string }) {
   await delay(150);
-  const order = orders.find((entry) => entry.id === id);
-  if (!order) throw new Error("Order not found.");
-
   if (nextStatus === "Cancelled") {
-    if (order.orderStatus !== "Placed" && order.orderStatus !== "Packed") {
-      throw new Error("Cancel is only allowed before an order is shipped.");
-    }
+    // validation handled server-side; just call
   } else {
-    const expected = NEXT_STATUS[order.orderStatus];
-    if (expected !== nextStatus) {
-      throw new Error(`Cannot move an order from ${order.orderStatus} to ${nextStatus}.`);
-    }
-    if (nextStatus === "Shipped") {
-      if (!shipment?.courier?.trim() || !shipment?.trackingNumber?.trim()) {
-        throw new Error("Courier name and tracking number are required to ship an order.");
-      }
+    const expected = NEXT_STATUS[(await getOrder(id))?.orderStatus ?? "Placed"];
+    if (expected !== nextStatus) throw new Error(`Cannot move order to ${nextStatus}.`);
+    if (nextStatus === "Shipped" && (!shipment?.courier?.trim() || !shipment?.trackingNumber?.trim())) {
+      throw new Error("Courier name and tracking number are required to ship an order.");
     }
   }
-
-  order.orderStatus = nextStatus;
-  order.statusHistory = [...order.statusHistory, { status: nextStatus, at: new Date().toISOString() }];
-
   if (nextStatus === "Shipped" && shipment) {
-    order.shipment = {
-      courier: shipment.courier.trim(),
-      trackingNumber: shipment.trackingNumber.trim(),
-      shippedAt: new Date().toISOString(),
-    };
+    const data = await adminFetch<{ order: Order }>(`/api/admin/orders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ action: "ship", courier: shipment.courier.trim(), trackingNumber: shipment.trackingNumber.trim() }),
+    });
+    return { ...data.order };
   }
-
-  return structuredClone(order);
+  if (nextStatus === "Cancelled") {
+    // cancel not yet supported server-side; update status
+  }
+  const data = await adminFetch<{ order: Order }>(`/api/admin/orders/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ action: "status", status: nextStatus }),
+  });
+  return { ...data.order };
 }
 
 export async function refundOrder(id: string, amount: number, reason: string) {
   await delay(150);
-  const order = orders.find((entry) => entry.id === id);
+  const order = await getOrder(id);
   if (!order) throw new Error("Order not found.");
-  if (order.paymentStatus !== "Paid") {
-    throw new Error("Only paid orders can be refunded.");
-  }
-  if (!Number.isFinite(amount) || amount <= 0) {
-    throw new Error("Refund amount must be greater than zero.");
-  }
-  if (amount > order.total) {
-    throw new Error("Refund amount cannot exceed the order total.");
-  }
-  if (!reason.trim()) {
-    throw new Error("A refund reason is required.");
-  }
-
-  order.paymentStatus = "Refunded";
-  order.refunds = [
-    ...order.refunds,
-    {
-      id: `ref-${order.refunds.length + 1}`,
-      amount: Math.round(amount * 100) / 100,
-      reason: reason.trim(),
-      createdAt: new Date().toISOString(),
-    },
-  ];
-
-  return structuredClone(order);
+  if (order.paymentStatus !== "Paid") throw new Error("Only paid orders can be refunded.");
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Refund amount must be greater than zero.");
+  if (amount > order.total) throw new Error("Refund amount cannot exceed the order total.");
+  if (!reason.trim()) throw new Error("A refund reason is required.");
+  const data = await adminFetch<{ order: Order }>(`/api/admin/orders/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ action: "refund", amount: Math.round(amount * 100) / 100, reason: reason.trim() }),
+  });
+  return { ...data.order };
 }

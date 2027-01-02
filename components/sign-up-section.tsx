@@ -16,10 +16,13 @@ export function SignUpSection() {
   const reduced = useReducedMotion();
   const requireAuth = useRequireAuth();
   const [submitted, setSubmitted] = useState(false);
-  const [errors, setErrors] = useState<{ name?: string; email?: string; business?: string }>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<{ name?: string; email?: string; business?: string; phone?: string }>({});
   const [form, setForm] = useState({
     name: "",
     email: "",
+    phone: "",
     business: "",
     how: "",
     message: "",
@@ -31,6 +34,7 @@ export function SignUpSection() {
     if (!form.email.trim()) e.email = "Required";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Invalid email";
     if (!form.business.trim()) e.business = "Required";
+    if (form.phone.trim() && !/^\+?[0-9]{10,13}$/.test(form.phone.trim().replace(/\s+/g, ""))) e.phone = "Invalid phone";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -39,7 +43,33 @@ export function SignUpSection() {
     ev.preventDefault();
     if (!(await requireAuth())) return;
     if (!validate()) return;
-    setSubmitted(true);
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "wholesale",
+          businessName: form.business.trim(),
+          contactPerson: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          expectedQuantity: form.how.trim(),
+          message: form.message.trim() || "Wholesale enquiry",
+          how: form.how.trim(),
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || "Could not send enquiry.");
+      }
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not send enquiry.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -111,7 +141,7 @@ export function SignUpSection() {
                 letterSpacing: "-0.02em",
               }}
             >
-              Thanks! We&apos;ll be in touch.
+              Message sent! We&apos;ll be in touch.
             </p>
           ) : (
             <>
@@ -133,6 +163,7 @@ export function SignUpSection() {
               <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                 <Field placeholder="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} error={errors.name} />
                 <Field placeholder="Email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} error={errors.email} type="email" />
+                <Field placeholder="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} error={errors.phone} />
                 <Field placeholder="Business Name" value={form.business} onChange={(v) => setForm({ ...form, business: v })} error={errors.business} />
 
                 <div className="relative">

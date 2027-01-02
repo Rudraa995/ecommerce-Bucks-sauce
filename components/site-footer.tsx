@@ -98,8 +98,21 @@ export function SiteFooter() {
     event.preventDefault();
     if (!(await requireAuth())) return;
     if (!email.trim()) return;
-    setStatus("Thanks for subscribing to the Bucks Club.");
-    setEmail("");
+    try {
+      const res = await fetch("/api/subscribers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), source: "Footer" }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || "Could not subscribe.");
+      }
+      setStatus("Thanks for subscribing to the Bucks Club.");
+      setEmail("");
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Could not subscribe.");
+    }
   }
 
   return (

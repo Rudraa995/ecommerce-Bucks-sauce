@@ -1,84 +1,67 @@
-import { MOCK_SUBSCRIBERS } from "./mock-subscribers";
+import { getAdminSession } from "@/lib/admin-auth";
 import type { Subscriber, SubscriberFilters, SubscriberStats, SubscriberStatus } from "./types";
 
-const NETWORK_DELAY_MS = 150;
-
-let subscribers = structuredClone(MOCK_SUBSCRIBERS);
+const NETWORK_DELAY_MS = 120;
 
 function delay(ms = NETWORK_DELAY_MS) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function normalize(value: string) {
-  return value.trim().toLowerCase();
-}
-
-function inDateRange(iso: string, from?: string, to?: string) {
-  const created = new Date(iso).getTime();
-  if (from) {
-    const start = new Date(`${from}T00:00:00+05:30`).getTime();
-    if (created < start) return false;
+async function adminFetch<T>(input: string, init: RequestInit = {}): Promise<T> {
+  const session = getAdminSession();
+  const headers = new Headers(init.headers);
+  if (!(init.body instanceof FormData) && init.body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
-  if (to) {
-    const end = new Date(`${to}T23:59:59+05:30`).getTime();
-    if (created > end) return false;
+  if (session) headers.set("x-bucks-admin-session", JSON.stringify(session));
+  const res = await fetch(input, { ...init, headers, cache: "no-store" });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    const message = typeof data.error === "string" && data.error ? data.error : "Request failed.";
+    throw new Error(message);
   }
-  return true;
+  return data as T;
 }
 
 export async function getSubscribers(filters: SubscriberFilters = {}) {
   await delay();
-  const { search = "", status = "All", from, to, sort = "date", dir = "desc", page = 1, pageSize = 10 } = filters;
-
-  let result = subscribers.filter((subscriber) => {
-    if (status !== "All" && subscriber.status !== status) return false;
-    if (search.trim() && !subscriber.email.toLowerCase().includes(normalize(search))) return false;
-    if (!inDateRange(subscriber.signupDate, from, to)) return false;
-    return true;
-  });
-
-  result.sort((a, b) => {
-    const diff = new Date(a.signupDate).getTime() - new Date(b.signupDate).getTime();
-    return dir === "asc" ? diff : -diff;
-  });
-
-  const total = result.length;
-  const safePage = Math.max(1, page);
-  const start = (safePage - 1) * pageSize;
-  return { subscribers: result.slice(start, start + pageSize).map((item) => ({ ...item })), total, page: safePage, pageSize };
+  const params = new URLSearchParams();
+  if (filters.search?.trim()) params.set("search", filters.search.trim());
+  if (filters.status && filters.status !== "All") params.set("status", filters.status);
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  if (filters.sort) params.set("sort", filters.sort);
+  if (filters.dir) params.set("dir", filters.dir);
+  if (filters.page) params.set("page", String(filters.page));
+  if (filters.pageSize) params.set("pageSize", String(filters.pageSize));
+  const query = params.toString();
+  const data = await adminFetch<{ subscribers: Subscriber[]; total: number; page: number; pageSize: number }>(
+    `/api/admin/subscribers${query ? `?${query}` : ""}`,
+  );
+  return {
+    subscribers: (data.subscribers ?? []).map((s) => ({ ...s })),
+    total: data.total ?? 0,
+    page: data.page ?? 1,
+    pageSize: data.pageSize ?? 10,
+  };
 }
 
 export async function getSubscriberStats() {
   await delay(80);
-  const now = new Date();
-  const istNow = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-  const monthStart = new Date(istNow.getFullYear(), istNow.getMonth(), 1);
-  const monthStartUtc = new Date(monthStart.getTime() - (5 * 60 + 30) * 60 * 1000);
-
-  let active = 0;
-  let unsubscribed = 0;
-  let newThisMonth = 0;
-  subscribers.forEach((subscriber) => {
-    if (subscriber.status === "Active") active += 1;
-    else unsubscribed += 1;
-    if (new Date(subscriber.signupDate).getTime() >= monthStartUtc.getTime()) newThisMonth += 1;
-  });
-
-  return { total: subscribers.length, active, unsubscribed, newThisMonth };
+  return adminFetch<SubscriberStats>(`/api/admin/subscribers/stats`);
 }
 
 export async function updateSubscriberStatus(id: string, status: SubscriberStatus) {
   await delay(120);
-  const subscriber = subscribers.find((entry) => entry.id === id);
-  if (!subscriber) throw new Error("Subscriber not found.");
-  subscriber.status = status;
-  return { ...subscriber };
+  const data = await adminFetch<{ subscriber: Subscriber }>(`/api/admin/subscribers/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+  return { ...data.subscriber };
 }
 
 export async function deleteSubscriber(id: string) {
   await delay(120);
-  const exists = subscribers.some((entry) => entry.id === id);
-  if (!exists) throw new Error("Subscriber not found.");
-  subscribers = subscribers.filter((entry) => entry.id !== id);
+  await adminFetch<{ ok: boolean }>(`/api/admin/subscribers/${encodeURIComponent(id)}`, { method: "DELETE" });
   return true;
 }
